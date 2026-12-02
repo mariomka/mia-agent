@@ -43,8 +43,7 @@
         "tailwindcss": "^4.3.5",
         "vite": "^8.4.1",
         "vue": "^3.5.46",
-        "vue-i18n": "^11.4.24",
-        "ziggy-js": "^2.7.0"
+        "vue-i18n": "^11.4.24"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
