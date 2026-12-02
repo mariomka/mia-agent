@@ -8,6 +8,7 @@ use App\Models\Interview;
 use App\Models\InterviewSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Exceptions;
 use Laravel\Ai\Prompts\AgentPrompt;
 
 pest()->use(RefreshDatabase::class);
@@ -135,6 +136,26 @@ it('does not process recent sessions', function (): void {
 
     // Assert that the session status is still IN_PROGRESS
     expect($session->status)->toBe(InterviewSessionStatus::inProgress);
+});
+
+it('reports a failing session, keeps processing the rest and exits with a failure', function (): void {
+    Exceptions::fake();
+    InterviewSummarizer::fake(fn (string $prompt): array => str_contains($prompt, 'Fail me')
+        ? throw new RuntimeException('overloaded_error')
+        : ['summary' => 'Summary', 'topics' => []]);
+    $failing = InterviewSession::factory()->create(['messages' => [['type' => 'user', 'content' => 'Fail me']]]);
+    $summarized = InterviewSession::factory()->create(['messages' => [['type' => 'user', 'content' => 'Daily']]]);
+    $withoutUserMessages = InterviewSession::factory()->create(['messages' => [['type' => 'assistant', 'content' => 'Hi']]]);
+    $this->travel(3)->hours();
+
+    $this->artisan('interview:process-stale')
+        ->assertFailed()
+        ->expectsOutput('Failed to process 1 interview sessions.');
+
+    expect($failing->refresh()->status)->toBe(InterviewSessionStatus::inProgress)
+        ->and($summarized->refresh()->status)->toBe(InterviewSessionStatus::partiallyCompleted)
+        ->and($withoutUserMessages->refresh()->status)->toBe(InterviewSessionStatus::canceled);
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'overloaded_error');
 });
 
 it('summarizes a finished session whose deferred summary failed and keeps its status', function (InterviewSessionStatus $status): void {
