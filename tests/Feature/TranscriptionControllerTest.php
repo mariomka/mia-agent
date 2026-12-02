@@ -21,6 +21,7 @@ use Laravel\Ai\Transcription;
 use RuntimeException;
 
 use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
 
 pest()->use(RefreshDatabase::class);
 
@@ -139,4 +140,21 @@ it('returns 404 for sessions of another interview', function (): void {
     $session->interview_id = Interview::factory()->create()->id;
 
     transcribe($session, recording())->assertNotFound();
+});
+
+it('keeps its own rate limit apart from chat turns', function (): void {
+    foreach (range(1, 60) as $attempt) {
+        postJson('/chat', [])->assertUnprocessable();
+    }
+
+    postJson('/chat', [])->assertTooManyRequests();
+    postJson('/chat/transcription', [])->assertUnprocessable();
+});
+
+it('throttles more than 20 recordings a minute from one address', function (): void {
+    foreach (range(1, 20) as $attempt) {
+        postJson('/chat/transcription', [])->assertUnprocessable();
+    }
+
+    postJson('/chat/transcription', [])->assertTooManyRequests();
 });

@@ -32,6 +32,7 @@ final class OAuthServiceProvider extends ServiceProvider
         Passport::authorizationView($this->authorizationView(...));
 
         RateLimiter::for('mcp-oauth', fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
+        RateLimiter::for('oauth-token', fn (Request $request): Limit => Limit::perMinute(60)->by((string) $request->ip()));
     }
 
     /**

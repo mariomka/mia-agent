@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
 
 pest()->use(RefreshDatabase::class);
 
@@ -308,4 +309,14 @@ it('does not share the authenticated admin user with the public chat page', func
                 'agent_name' => $interview->agent_name,
                 'language' => $interview->language,
             ]));
+});
+
+it('keeps opening the interview page after a burst of chat turns', function (): void {
+    $interview = Interview::factory()->create();
+
+    foreach (range(1, 30) as $attempt) {
+        postJson('/chat', [])->assertUnprocessable();
+    }
+
+    get(route('interview', $interview))->assertOk();
 });

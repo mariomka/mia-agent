@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn (): string => '')->name('home');
 
 Route::get('/interviews/{interview}', InterviewController::class)
-    ->middleware(['throttle:20,1']) // 20 requests per minute
+    ->middleware(['throttle:interview-page'])
     ->name('interview');
 
 Route::post('/chat', ChatController::class)
-    ->middleware(['throttle:60,1']) // 60 requests per minute
+    ->middleware(['throttle:chat'])
     ->name('chat');
 
 Route::post('/chat/transcription', TranscriptionController::class)
-    ->middleware(['throttle:20,1']) // 20 requests per minute
+    ->middleware(['throttle:transcription'])
     ->name('chat.transcription');

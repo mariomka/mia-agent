@@ -21,7 +21,7 @@ Route::middleware('throttle:mcp-oauth')->group(function (): void {
 // Passport's own routes are ignored (OAuthServiceProvider), so only the authorization code and refresh flows exist.
 Route::prefix('oauth')->name('passport.')->group(function (): void {
     Route::post('token', [AccessTokenController::class, 'issueToken'])
-        ->middleware(['throttle', RestrictOAuthGrantTypes::class])
+        ->middleware(['throttle:oauth-token', RestrictOAuthGrantTypes::class])
         ->name('token');
 
     Route::get('authorize', [AuthorizationController::class, 'authorize'])
