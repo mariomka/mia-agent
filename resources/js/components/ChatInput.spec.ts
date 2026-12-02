@@ -215,4 +215,77 @@ describe('ChatInput.vue dictation', () => {
     expect(textarea.element.value).toBe('Draft')
     expect(wrapper.find('[data-testid="voice-error"]').text()).toBe('The audio could not be transcribed. Try again.')
   })
+
+  function pendingMicrophone() {
+    const resolvers: (() => void)[] = []
+    const trackStops: ReturnType<typeof vi.fn>[] = []
+    const getUserMedia = vi.fn(
+      () =>
+        new Promise(resolve => {
+          const stop = vi.fn()
+          trackStops.push(stop)
+          resolvers.push(() => resolve({ getTracks: () => [{ stop }] }))
+        }),
+    )
+    stubMicrophone(getUserMedia)
+
+    return { getUserMedia, trackStops, grantPermission: () => resolvers.forEach(resolve => resolve()) }
+  }
+
+  it('opens one microphone when clicked twice before the permission is granted', async () => {
+    const { getUserMedia, trackStops, grantPermission } = pendingMicrophone()
+    const transcribe = vi.fn().mockResolvedValue('hello')
+    const wrapper = mountWithI18n(ChatInput, { props: { transcribe } })
+    const microphone = wrapper.find('[data-testid="microphone-button"]')
+
+    await microphone.trigger('click')
+    await microphone.trigger('click')
+    grantPermission()
+    await flushPromises()
+    expect(microphone.attributes('aria-label')).toBe('Stop recording')
+
+    await microphone.trigger('click')
+    await flushPromises()
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+    expect(trackStops.every(stop => stop.mock.calls.length > 0)).toBe(true)
+    expect(transcribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('releases the microphone granted after the chat is closed', async () => {
+    const { trackStops, grantPermission } = pendingMicrophone()
+    const transcribe = vi.fn()
+    const wrapper = mountWithI18n(ChatInput, { props: { transcribe } })
+
+    await wrapper.find('[data-testid="microphone-button"]').trigger('click')
+    wrapper.unmount()
+    grantPermission()
+    await flushPromises()
+
+    expect(trackStops).toHaveLength(1)
+    expect(trackStops[0]).toHaveBeenCalled()
+    expect(transcribe).not.toHaveBeenCalled()
+  })
+
+  it('releases the microphone when the recorder cannot start', async () => {
+    const stopUnusedTrack = vi.fn()
+    stubMicrophone(vi.fn().mockResolvedValue({ getTracks: () => [{ stop: stopUnusedTrack }] }))
+    vi.stubGlobal(
+      'MediaRecorder',
+      class extends FakeMediaRecorder {
+        constructor() {
+          super()
+
+          throw new Error('NotSupportedError')
+        }
+      },
+    )
+    const wrapper = mountWithI18n(ChatInput, { props: { transcribe: vi.fn() } })
+
+    await wrapper.find('[data-testid="microphone-button"]').trigger('click')
+    await flushPromises()
+
+    expect(stopUnusedTrack).toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="voice-error"]').text()).toBe('Could not access the microphone.')
+  })
 })

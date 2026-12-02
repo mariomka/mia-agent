@@ -15,16 +15,48 @@ export function useAudioRecorder(onRecorded: (audio: Blob) => void) {
   let recorder: MediaRecorder | null = null
   let autoStopTimer: ReturnType<typeof setTimeout> | undefined
   let isDiscarded = false
+  let isStarting = false
+  let isStartCancelled = false
 
   async function start() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const isBusy = isStarting || recorder !== null
+
+    if (isBusy) {
+      return
+    }
+
+    isStarting = true
+    isStartCancelled = false
+    let stream: MediaStream
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } finally {
+      isStarting = false
+    }
+
+    const stopTracks = () => stream.getTracks().forEach(track => track.stop())
+
+    if (isStartCancelled) {
+      stopTracks()
+
+      return
+    }
+
     const mimeType = PREFERRED_MIME_TYPES.find(type => MediaRecorder.isTypeSupported(type))
     const chunks: Blob[] = []
 
-    recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: AUDIO_BITS_PER_SECOND })
+    try {
+      recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: AUDIO_BITS_PER_SECOND })
+    } catch (error) {
+      stopTracks()
+
+      throw error
+    }
+
     recorder.ondataavailable = event => chunks.push(event.data)
     recorder.onstop = () => {
-      stream.getTracks().forEach(track => track.stop())
+      stopTracks()
       clearTimeout(autoStopTimer)
       isRecording.value = false
       recorder = null
@@ -43,6 +75,12 @@ export function useAudioRecorder(onRecorded: (audio: Blob) => void) {
   }
 
   function stop() {
+    if (isStarting) {
+      isStartCancelled = true
+
+      return
+    }
+
     if (recorder?.state === 'recording') {
       recorder.stop()
     }
