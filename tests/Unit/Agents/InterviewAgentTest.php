@@ -25,8 +25,8 @@ test('chat method returns structured response', function () {
         'finished' => false,
         'result' => [
             'summary' => null,
-            'topics' => null
-        ]
+            'topics' => null,
+        ],
     ];
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
@@ -40,7 +40,7 @@ test('chat method returns structured response', function () {
 
     $fake = Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $result = $agent->chat($sessionId, $userMessage, $interview);
 
     expect($result)->toBeArray()
@@ -65,14 +65,14 @@ test('chat method handles interview completion', function () {
             'topics' => [
                 [
                     'key' => 'topic1',
-                    'messages' => ['User likes feature X', 'User dislikes feature Y']
+                    'messages' => ['User likes feature X', 'User dislikes feature Y'],
                 ],
                 [
                     'key' => 'topic2',
-                    'messages' => ['User suggests improvement Z']
-                ]
-            ]
-        ]
+                    'messages' => ['User suggests improvement Z'],
+                ],
+            ],
+        ],
     ];
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
@@ -86,7 +86,7 @@ test('chat method handles interview completion', function () {
 
     $fake = Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $result = $agent->chat($sessionId, $userMessage, $interview);
 
     expect($result)->toBeArray()
@@ -123,7 +123,7 @@ test('chat method calculates cost correctly', function () {
 
     Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, $userMessage, $interview);
 
     $session->refresh();
@@ -167,7 +167,7 @@ test('chat method accumulates tokens and cost across multiple calls', function (
 
     Prism::fake([$fakeResponse1, $fakeResponse2]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
 
     // First chat call
     $agent->chat($session->id, 'First message', $interview);
@@ -193,12 +193,12 @@ test('chat method updates session with messages and result when completed', func
     $interview = Interview::factory()->create();
     $userMessage = 'Final message';
 
-    $summary = "This is a summary of the interview";
+    $summary = 'This is a summary of the interview';
     $topics = [
         [
             'key' => 'topic1',
-            'messages' => ['User mentioned X', 'User prefers Y']
-        ]
+            'messages' => ['User mentioned X', 'User prefers Y'],
+        ],
     ];
 
     $response = [
@@ -206,8 +206,8 @@ test('chat method updates session with messages and result when completed', func
         'finished' => true,
         'result' => [
             'summary' => $summary,
-            'topics' => $topics
-        ]
+            'topics' => $topics,
+        ],
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -222,7 +222,7 @@ test('chat method updates session with messages and result when completed', func
 
     Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $result = $agent->chat($session->id, $userMessage, $interview);
 
     $session->refresh();
@@ -241,8 +241,8 @@ test('chat method stores messages in session', function () {
     $session = InterviewSession::factory()->create([
         'messages' => [
             ['type' => 'user', 'content' => 'Previous message'],
-            ['type' => 'assistant', 'content' => 'Previous response']
-        ]
+            ['type' => 'assistant', 'content' => 'Previous response'],
+        ],
     ]);
     $interview = Interview::factory()->create();
     $userMessage = 'New message';
@@ -252,8 +252,8 @@ test('chat method stores messages in session', function () {
         'finished' => false,
         'result' => [
             'summary' => null,
-            'topics' => null
-        ]
+            'topics' => null,
+        ],
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -268,7 +268,7 @@ test('chat method stores messages in session', function () {
 
     Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, $userMessage, $interview);
 
     $session->refresh();
@@ -282,7 +282,7 @@ test('chat method stores messages in session', function () {
 
 test('chat method does not add empty user messages to history', function () {
     $session = InterviewSession::factory()->create([
-        'messages' => []
+        'messages' => [],
     ]);
     $interview = Interview::factory()->create();
     $userMessage = '';
@@ -292,8 +292,8 @@ test('chat method does not add empty user messages to history', function () {
         'finished' => false,
         'result' => [
             'summary' => null,
-            'topics' => null
-        ]
+            'topics' => null,
+        ],
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -308,7 +308,7 @@ test('chat method does not add empty user messages to history', function () {
 
     Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, $userMessage, $interview);
 
     $session->refresh();
@@ -320,7 +320,7 @@ test('chat method does not add empty user messages to history', function () {
 
 test('chat method limits output to maximum of two messages per turn', function () {
     $session = InterviewSession::factory()->create([
-        'messages' => []
+        'messages' => [],
     ]);
     $interview = Interview::factory()->create();
     $userMessage = 'Hello';
@@ -331,13 +331,13 @@ test('chat method limits output to maximum of two messages per turn', function (
             'Message 1',
             'Message 2',
             'Message 3',
-            'Message 4'
+            'Message 4',
         ],
         'finished' => false,
         'result' => [
             'summary' => null,
-            'topics' => null
-        ]
+            'topics' => null,
+        ],
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -352,7 +352,7 @@ test('chat method limits output to maximum of two messages per turn', function (
 
     Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $result = $agent->chat($session->id, $userMessage, $interview);
 
     $session->refresh();
@@ -380,15 +380,15 @@ test('chat method uses goodbye message for final interaction if defined', functi
     // Create interview with a goodbye message
     $goodbyeMessage = 'This is a custom goodbye message!';
     $interview = Interview::factory()->create([
-        'goodbye_message' => $goodbyeMessage
+        'goodbye_message' => $goodbyeMessage,
     ]);
 
-    $summary = "This is a summary of the interview";
+    $summary = 'This is a summary of the interview';
     $topics = [
         [
             'key' => 'topic1',
-            'messages' => ['User mentioned X', 'User prefers Y']
-        ]
+            'messages' => ['User mentioned X', 'User prefers Y'],
+        ],
     ];
 
     // LLM response indicating the interview is finished
@@ -397,8 +397,8 @@ test('chat method uses goodbye message for final interaction if defined', functi
         'finished' => true,
         'result' => [
             'summary' => $summary,
-            'topics' => $topics
-        ]
+            'topics' => $topics,
+        ],
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -413,7 +413,7 @@ test('chat method uses goodbye message for final interaction if defined', functi
 
     Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $result = $agent->chat($session->id, $userMessage, $interview);
 
     $session->refresh();
@@ -446,7 +446,7 @@ test('chat method uses custom welcome message for first interaction', closure: f
     // Create interview with a welcome message
     $welcomeMessage = 'This is a custom welcome message!';
     $interview = Interview::factory()->create([
-        'welcome_message' => $welcomeMessage
+        'welcome_message' => $welcomeMessage,
     ]);
 
     $assistantMessage = 'This response should follow the welcome message.';
@@ -454,11 +454,11 @@ test('chat method uses custom welcome message for first interaction', closure: f
         steps: collect([]),
         text: json_encode([
             'messages' => [$assistantMessage],
-            'finished' => false
+            'finished' => false,
         ]),
         structured: [
             'messages' => [$assistantMessage],
-            'finished' => false
+            'finished' => false,
         ],
         finishReason: FinishReason::Stop,
         usage: new Usage(100, 50),
@@ -470,7 +470,7 @@ test('chat method uses custom welcome message for first interaction', closure: f
     Prism::fake([$fakeResponse]);
 
     // Create the agent and call chat
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $result = $agent->chat($session->id, $userMessage, $interview);
 
     // Verify the welcome message is returned directly without calling the LLM
@@ -497,18 +497,18 @@ test('chat method uses custom goodbye message for last interaction', closure: fu
     // Create interview with a welcome message
     $goodbyeMessage = 'This is a custom goodbye message!';
     $interview = Interview::factory()->create([
-        'goodbye_message' => $goodbyeMessage
+        'goodbye_message' => $goodbyeMessage,
     ]);
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
         text: json_encode([
             'messages' => ['Not used message.'],
-            'finished' => true
+            'finished' => true,
         ]),
         structured: [
             'messages' => ['Not used message.'],
-            'finished' => true
+            'finished' => true,
         ],
         finishReason: FinishReason::Stop,
         usage: new Usage(100, 50),
@@ -520,7 +520,7 @@ test('chat method uses custom goodbye message for last interaction', closure: fu
     Prism::fake([$fakeResponse]);
 
     // Create the agent and call chat
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $result = $agent->chat($session->id, $userMessage, $interview);
 
     // Verify the welcome message is returned directly without calling the LLM
@@ -545,7 +545,7 @@ test('turnsExhausted flag is set correctly when maximum turns are reached', func
             ['type' => 'assistant', 'content' => 'Response 2'],
             ['type' => 'user', 'content' => 'Message 3'],
             ['type' => 'assistant', 'content' => 'Response 3'],
-        ]
+        ],
     ]);
 
     $interview = Interview::factory()->create([
@@ -555,13 +555,13 @@ test('turnsExhausted flag is set correctly when maximum turns are reached', func
                 'enabled' => true,
                 'question' => 'Question 1',
                 'description' => 'Description 1',
-                ]
-        ]
+            ],
+        ],
     ]);
 
     $response = [
         'messages' => ['This is a response'],
-        'finished' => false
+        'finished' => false,
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -577,7 +577,7 @@ test('turnsExhausted flag is set correctly when maximum turns are reached', func
     $fake = Prism::fake([$fakeResponse, $fakeResponse]);
 
     // Not exhausted
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
     $fake->assertRequest(function (array $requests) {
@@ -595,7 +595,7 @@ test('turnsExhausted flag is set correctly when maximum turns are reached', func
         ],
     ]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
     $fake->assertRequest(function (array $requests) {
@@ -628,13 +628,13 @@ test('disabled topics are filtered out from system prompt', function () {
                 'enabled' => true,
                 'question' => 'Enabled Question 3',
                 'description' => 'Enabled Description 3',
-            ]
-        ]
+            ],
+        ],
     ]);
 
     $response = [
         'messages' => ['This is a response'],
-        'finished' => false
+        'finished' => false,
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -649,7 +649,7 @@ test('disabled topics are filtered out from system prompt', function () {
 
     $fake = Prism::fake([$fakeResponse]);
 
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, $userMessage, $interview);
 
     // Verify that only enabled topics are included in the system prompt
@@ -681,7 +681,7 @@ test('max turns calculation only considers enabled topics', function () {
             ['type' => 'assistant', 'content' => 'Response 1'],
             ['type' => 'user', 'content' => 'Message 2'],
             ['type' => 'assistant', 'content' => 'Response 2'],
-        ]
+        ],
     ]);
 
     // Create an interview with 1 enabled topic and 2 disabled topics
@@ -704,13 +704,13 @@ test('max turns calculation only considers enabled topics', function () {
                 'enabled' => false,
                 'question' => 'Disabled Question 3',
                 'description' => 'Disabled Description 3',
-            ]
-        ]
+            ],
+        ],
     ]);
 
     $response = [
         'messages' => ['This is a response'],
-        'finished' => false
+        'finished' => false,
     ];
 
     $fakeResponse = new StructuredResponse(
@@ -726,7 +726,7 @@ test('max turns calculation only considers enabled topics', function () {
     $fake = Prism::fake([$fakeResponse, $fakeResponse]);
 
     // First call - should not be exhausted (2 turns used, max is 5 for 1 enabled topic)
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
     $fake->assertRequest(function (array $requests) {
@@ -749,7 +749,7 @@ test('max turns calculation only considers enabled topics', function () {
     ]);
 
     // Second call - should be exhausted (5 turns used, max is 5 for 1 enabled topic)
-    $agent = new InterviewAgent();
+    $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
     $fake->assertRequest(function (array $requests) {

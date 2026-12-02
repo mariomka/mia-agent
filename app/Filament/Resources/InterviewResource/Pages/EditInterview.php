@@ -2,11 +2,10 @@
 
 namespace App\Filament\Resources\InterviewResource\Pages;
 
-use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
 use App\Filament\Resources\InterviewResource;
 use App\Http\Controllers\InterviewController;
-use Filament\Actions;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditInterview extends EditRecord

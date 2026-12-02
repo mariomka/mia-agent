@@ -15,7 +15,7 @@ class InterviewController extends Controller
 {
     public function __invoke(Request $request, Interview $interview): Response
     {
-        if (!Auth::check() && $interview->status === InterviewStatus::Draft) {
+        if (! Auth::check() && $interview->status === InterviewStatus::Draft) {
             abort(404);
         }
 
@@ -53,7 +53,7 @@ class InterviewController extends Controller
                 'id' => "{$session->id}_{$index}", // Use session->id for consistency
                 'sender' => $message['type'] === 'assistant' ? 'ai' : $message['type'],
                 'text' => $message['content'],
-                'status' => 'sent'
+                'status' => 'sent',
             ];
         }
 
@@ -70,7 +70,7 @@ class InterviewController extends Controller
             ],
             'sessionId' => $session->id, // Use the definitive session ID
             'messages' => $messages,
-            'is_finished' => $session->status !== InterviewSessionStatus::inProgress
+            'is_finished' => $session->status !== InterviewSessionStatus::inProgress,
         ]);
     }
 
@@ -78,7 +78,7 @@ class InterviewController extends Controller
     {
         return route('interview', [
             'interview' => $interview,
-            ...$params
+            ...$params,
         ]);
     }
 }

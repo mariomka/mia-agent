@@ -2,16 +2,13 @@
 
 namespace App\Filament\Resources\InterviewResource\RelationManagers;
 
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\Filter;
-use Filament\Forms\Components\DatePicker;
 use App\Enums\InterviewSessionStatus;
 use App\Filament\Resources\InterviewSessionResource;
-use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Forms\Components\DatePicker;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -42,7 +39,6 @@ class SessionsRelationManager extends RelationManager
                         'info' => fn (InterviewSessionStatus $state): bool => $state === InterviewSessionStatus::partiallyCompleted,
                         'danger' => fn (InterviewSessionStatus $state): bool => $state === InterviewSessionStatus::canceled,
                     ]),
-
 
                 TextColumn::make('summary')
                     ->limit(50)

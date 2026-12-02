@@ -4,7 +4,8 @@ use App\Models\Interview;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         DB::transaction(function () {
@@ -14,12 +15,12 @@ return new class extends Migration {
                 $topics = $interview->topics;
                 $updated = false;
 
-                if (empty($topics) || !is_array($topics)) {
+                if (empty($topics) || ! is_array($topics)) {
                     continue;
                 }
 
                 foreach ($topics as $key => $topic) {
-                    if (!isset($topic['enabled'])) {
+                    if (! isset($topic['enabled'])) {
                         $topics[$key]['enabled'] = true;
                         $updated = true;
                     }
@@ -42,7 +43,7 @@ return new class extends Migration {
                 $topics = $interview->topics;
                 $updated = false;
 
-                if (empty($topics) || !is_array($topics)) {
+                if (empty($topics) || ! is_array($topics)) {
                     continue;
                 }
 

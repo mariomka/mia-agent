@@ -21,17 +21,17 @@ test('it has the correct fillable attributes', function () {
         'cost',
     ];
 
-    $interviewSession = new InterviewSession();
+    $interviewSession = new InterviewSession;
     expect($interviewSession->getFillable())->toBe($fillable);
 });
 
 test('it casts attributes correctly', function () {
-    $interviewSession = new InterviewSession();
+    $interviewSession = new InterviewSession;
     $casts = $interviewSession->getCasts();
 
     expect($casts['messages'])->toBe('array');
     expect($casts['topics'])->toBe('array');
-    expect($casts['status'])->toBe(InterviewSessionStatus::class);;
+    expect($casts['status'])->toBe(InterviewSessionStatus::class);
 });
 
 test('it belongs to an interview', function () {
@@ -94,7 +94,7 @@ test('session belongs to interview', function () {
 
 test('session attributes are properly cast', function () {
     $session = InterviewSession::factory()->create([
-        'messages' => [['role' => 'system', 'content' => 'test']]
+        'messages' => [['role' => 'system', 'content' => 'test']],
     ]);
 
     expect($session->messages)->toBeArray();

@@ -30,7 +30,7 @@ class ChatController extends Controller
         $sessionId = $request->input('sessionId');
         $interview = Interview::findOrFail($request->input('interviewId'));
 
-        if (!Auth::check() && $interview->status === InterviewStatus::Draft) {
+        if (! Auth::check() && $interview->status === InterviewStatus::Draft) {
             return response()->json([
                 'error' => 'Interview not found or not available.',
             ], 404);
@@ -49,7 +49,7 @@ class ChatController extends Controller
         if ($session && $session->status !== InterviewSessionStatus::inProgress) {
             return response()->json([
                 'error' => 'This interview is already completed and cannot accept new messages.',
-                'finished' => true
+                'finished' => true,
             ], 400);
         }
 

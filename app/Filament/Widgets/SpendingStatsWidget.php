@@ -19,9 +19,9 @@ class SpendingStatsWidget extends BaseWidget
             ->sum('cost');
 
         return [
-            Stat::make('Total Spend', '$' . number_format($totalSpend, 2)),
+            Stat::make('Total Spend', '$'.number_format($totalSpend, 2)),
 
-            Stat::make('Last 30 Days Spend', '$' . number_format($last30Days, 2)),
+            Stat::make('Last 30 Days Spend', '$'.number_format($last30Days, 2)),
         ];
     }
 }

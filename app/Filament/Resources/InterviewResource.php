@@ -2,40 +2,37 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\TextInput;
-use Filament\Actions\Action;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\ToggleButtons;
-use Filament\Forms\Components\Placeholder;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Actions\ViewAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use App\Filament\Resources\InterviewResource\Pages\ListInterviews;
-use App\Filament\Resources\InterviewResource\Pages\CreateInterview;
-use App\Filament\Resources\InterviewResource\Pages\ViewInterview;
-use App\Filament\Resources\InterviewResource\Pages\EditInterview;
 use App\Enums\InterviewSessionStatus;
 use App\Enums\InterviewStatus;
-use App\Filament\Resources\InterviewResource\Pages;
+use App\Filament\Resources\InterviewResource\Pages\CreateInterview;
+use App\Filament\Resources\InterviewResource\Pages\EditInterview;
+use App\Filament\Resources\InterviewResource\Pages\ListInterviews;
+use App\Filament\Resources\InterviewResource\Pages\ViewInterview;
 use App\Filament\Resources\InterviewResource\RelationManagers\SessionsRelationManager;
 use App\Http\Controllers\InterviewController;
 use App\Models\Interview;
-use Filament\Forms;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
-use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
 
@@ -43,7 +40,7 @@ class InterviewResource extends Resource
 {
     protected static ?string $model = Interview::class;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-microphone';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-microphone';
 
     protected static ?string $navigationLabel = 'Interviews';
 
@@ -339,6 +336,7 @@ class InterviewResource extends Resource
                             InterviewSessionStatus::completed,
                             InterviewSessionStatus::partiallyCompleted,
                         ])->count();
+
                         return "{$completedSessions} / {$totalSessions}";
                     })
                     ->sortable(),

@@ -2,27 +2,24 @@
 
 namespace App\Filament\Resources\InterviewResource\Pages;
 
-use Filament\Actions\Action;
-use Filament\Support\Enums\Width;
-use Filament\Forms\Components\Placeholder;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Utilities\Set;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
-use Filament\Infolists\Components\TextEntry;
 use App\Enums\InterviewStatus;
 use App\Filament\Resources\InterviewResource;
 use App\Http\Controllers\InterviewController;
-use Filament\Actions;
-use Filament\Forms;
-use Filament\Infolists;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\HtmlString;
 
 class ViewInterview extends ViewRecord
@@ -50,7 +47,7 @@ class ViewInterview extends ViewRecord
                                 ->icon('heroicon-o-arrow-top-right-on-square')
                                 ->tooltip('Open')
                                 ->color('gray')
-                                ->url(fn(Get $get) => $this->generateUrl($get('query_params') ?? []))
+                                ->url(fn (Get $get) => $this->generateUrl($get('query_params') ?? []))
                                 ->openUrlInNewTab()
                         )
                         ->content(function (Get $get): HtmlString {
@@ -94,7 +91,7 @@ class ViewInterview extends ViewRecord
                 ->label('Open Interview')
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('success')
-                ->url(fn() => InterviewController::generateUrl($this->record))
+                ->url(fn () => InterviewController::generateUrl($this->record))
                 ->openUrlInNewTab(),
             EditAction::make(),
             DeleteAction::make(),
@@ -105,7 +102,7 @@ class ViewInterview extends ViewRecord
     {
         $queryParams = [];
         foreach ($params as $param) {
-            if (!empty($param['key'])) {
+            if (! empty($param['key'])) {
                 $queryParams[$param['key']] = $param['value'] ?? '';
             }
         }
@@ -151,7 +148,7 @@ class ViewInterview extends ViewRecord
                                         TextEntry::make('topics_formatted')
                                             ->label('')
                                             ->state(function ($record) {
-                                                if (!$record->topics || !is_array($record->topics)) {
+                                                if (! $record->topics || ! is_array($record->topics)) {
                                                     return '*No topics available*';
                                                 }
 
@@ -159,18 +156,18 @@ class ViewInterview extends ViewRecord
 
                                                 foreach ($record->topics as $index => $topic) {
                                                     $status = isset($topic['enabled']) && $topic['enabled'] === true ? '' : ' (disabled)';
-                                                    $markdown .= "### Topic " . ($index + 1) . $status . "\n\n";
+                                                    $markdown .= '### Topic '.($index + 1).$status."\n\n";
 
                                                     if (isset($topic['question'])) {
-                                                        $markdown .= "**Question**: " . $topic['question'] . "\n\n";
+                                                        $markdown .= '**Question**: '.$topic['question']."\n\n";
                                                     }
 
                                                     if (isset($topic['description'])) {
-                                                        $markdown .= "**Description**: " . $topic['description'] . "\n\n";
+                                                        $markdown .= '**Description**: '.$topic['description']."\n\n";
                                                     }
 
                                                     if (isset($topic['approach'])) {
-                                                        $markdown .= "**Approach**: " . ucfirst($topic['approach']) . "\n\n";
+                                                        $markdown .= '**Approach**: '.ucfirst($topic['approach'])."\n\n";
                                                     }
                                                 }
 
@@ -191,7 +188,7 @@ class ViewInterview extends ViewRecord
                                             ->label('Agent Name'),
                                         TextEntry::make('language')
                                             ->label('Language')
-                                            ->formatStateUsing(fn(string $state): string => ucfirst($state)),
+                                            ->formatStateUsing(fn (string $state): string => ucfirst($state)),
                                     ]),
 
                                 Section::make('Access')
@@ -212,7 +209,7 @@ class ViewInterview extends ViewRecord
                                     ->schema([
                                         TextEntry::make('sessions_count')
                                             ->label('Total Sessions')
-                                            ->state(fn($record) => $record->sessions->count()),
+                                            ->state(fn ($record) => $record->sessions->count()),
 
                                         TextEntry::make('total_cost')
                                             ->label('Total Cost')

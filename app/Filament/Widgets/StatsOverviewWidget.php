@@ -29,7 +29,7 @@ class StatsOverviewWidget extends BaseWidget
 
             Stat::make('Total Sessions', $totalSessions),
 
-            Stat::make('Completion Rate', $completionRate . '%'),
+            Stat::make('Completion Rate', $completionRate.'%'),
         ];
     }
 }

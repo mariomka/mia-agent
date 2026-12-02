@@ -7,7 +7,6 @@ use App\Enums\InterviewSessionStatus;
 use App\Models\InterviewSession;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 
 class ProcessStaleInterviewSessions extends Command
 {
@@ -32,8 +31,7 @@ class ProcessStaleInterviewSessions extends Command
     {
         $twoHoursAgo = Carbon::now()->subHours(2);
 
-        $staleSessions = InterviewSession
-            ::where('status', InterviewSessionStatus::inProgress)
+        $staleSessions = InterviewSession::where('status', InterviewSessionStatus::inProgress)
             ->where('updated_at', '<', $twoHoursAgo)
             ->get();
 

@@ -14,7 +14,7 @@ enum InterviewSessionStatus: string
      */
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::inProgress => 'In Progress',
             self::completed => 'Completed',
             self::partiallyCompleted => 'Partially Completed',

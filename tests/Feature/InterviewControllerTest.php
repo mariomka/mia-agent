@@ -8,13 +8,10 @@ use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Str;
-use Mockery;
-use Tests\TestCase;
 
-use function Pest\Laravel\get;
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\get;
 
 uses(RefreshDatabase::class);
 
@@ -35,16 +32,17 @@ it('generates session id when none exists', function () {
         $responseSessionId = $props['sessionId'];
 
         $page->has('sessionId')
-             ->where('sessionId', function($value) use ($phpSessionId) {
-                 expect(Str::isUuid($value))->toBeTrue();
-                 expect($value)->toBe($phpSessionId);
-                 return true;
-             });
+            ->where('sessionId', function ($value) use ($phpSessionId) {
+                expect(Str::isUuid($value))->toBeTrue();
+                expect($value)->toBe($phpSessionId);
+
+                return true;
+            });
         $page->where('interview.id', $interview->id);
+
         return true;
     });
 });
-
 
 it('creates new interview session if not exists', function () {
     $interview = Interview::factory()->create();
@@ -63,8 +61,7 @@ it('creates new interview session if not exists', function () {
         'interview_id' => $interview->id,
     ]);
 
-    $response->assertInertia(fn ($page) =>
-        $page->has('sessionId') &&
+    $response->assertInertia(fn ($page) => $page->has('sessionId') &&
         $page->where('sessionId', $sessionId)
     );
 });
@@ -95,9 +92,9 @@ it('reuses existing interview session with database', function () {
         expect($responseSessionId)->toBe($session->id);
 
         $page->has('messages', 2)
-             ->has('sessionId')
-             ->where('sessionId', $responseSessionId)
-             ->where('is_finished', false);
+            ->has('sessionId')
+            ->where('sessionId', $responseSessionId)
+            ->where('is_finished', false);
 
         return true;
     });
@@ -134,19 +131,19 @@ it('loads and formats messages from session', function () {
                 'id' => "{$responseSessionId}_0",
                 'sender' => 'user',
                 'text' => 'Hello',
-                'status' => 'sent'
+                'status' => 'sent',
             ],
             [
                 'id' => "{$responseSessionId}_1",
                 'sender' => 'ai',
                 'text' => 'Hi there!',
-                'status' => 'sent'
+                'status' => 'sent',
             ],
         ];
 
         $page->has('messages', 2)
-             ->where('messages', $expectedMessages)
-             ->where('sessionId', $responseSessionId);
+            ->where('messages', $expectedMessages)
+            ->where('sessionId', $responseSessionId);
 
         return true;
     });
@@ -162,10 +159,10 @@ it('passes session finished status to frontend', function () {
         ['type' => 'user', 'content' => 'Goodbye'],
         ['type' => 'assistant', 'content' => 'Thank you for completing this interview.'],
     ];
-    $summary = "This is a summary of the interview.";
+    $summary = 'This is a summary of the interview.';
     $topics = [
         ['key' => 'topic1', 'messages' => ['Info 1', 'Info 2']],
-        ['key' => 'topic2', 'messages' => ['Info 3']]
+        ['key' => 'topic2', 'messages' => ['Info 3']],
     ];
     $session = InterviewSession::factory([
         'interview_id' => $interview->id,
@@ -188,8 +185,8 @@ it('passes session finished status to frontend', function () {
         expect($responseSessionId)->toBe($session->id);
 
         $page->has('is_finished')
-             ->where('is_finished', true)
-             ->where('sessionId', $responseSessionId);
+            ->where('is_finished', true)
+            ->where('sessionId', $responseSessionId);
 
         return true;
     });
@@ -221,8 +218,8 @@ it('passes unfinished status for ongoing sessions', function () {
         expect($responseSessionId)->toBe($session->id);
 
         $page->has('is_finished')
-             ->where('is_finished', false)
-             ->where('sessionId', $responseSessionId);
+            ->where('is_finished', false)
+            ->where('sessionId', $responseSessionId);
 
         return true;
     });
@@ -259,15 +256,14 @@ it('rejects requests with invalid session ID format', function () {
     expect($newSessionId)->not->toBe('not-a-valid-uuid');
 
     $response->assertStatus(200);
-    $response->assertInertia(fn ($page) =>
-        $page->has('sessionId') &&
+    $response->assertInertia(fn ($page) => $page->has('sessionId') &&
         $page->where('sessionId', $newSessionId)
     );
 });
 
 it('returns 404 for draft interviews when user is not authenticated', function () {
     $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Draft->value
+        'status' => InterviewStatus::Draft->value,
     ]);
 
     $response = get(route('interview', $interview));
@@ -279,7 +275,7 @@ it('allows access to draft interviews for authenticated users', function () {
     $this->actingAs($user);
 
     $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Draft->value
+        'status' => InterviewStatus::Draft->value,
     ]);
 
     $response = get(route('interview', $interview));
@@ -289,10 +285,9 @@ it('allows access to draft interviews for authenticated users', function () {
 
 it('returns 404 for completed interviews', function () {
     $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Completed->value
+        'status' => InterviewStatus::Completed->value,
     ]);
 
     $response = get(route('interview', $interview));
     $response->assertStatus(404);
 });
-

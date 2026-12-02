@@ -5,7 +5,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::table('interview_sessions', function (Blueprint $table) {
@@ -14,7 +15,7 @@ return new class extends Migration {
 
         DB::statement('UPDATE interview_sessions SET status = CASE WHEN finished = 1 THEN ? ELSE ? END', [
             InterviewSessionStatus::completed->value,
-            InterviewSessionStatus::inProgress->value
+            InterviewSessionStatus::inProgress->value,
         ]);
 
         Schema::table('interview_sessions', function (Blueprint $table) {
@@ -34,7 +35,7 @@ return new class extends Migration {
                 ELSE 0
                 END', [
             InterviewSessionStatus::completed->value,
-            InterviewSessionStatus::partiallyCompleted->value
+            InterviewSessionStatus::partiallyCompleted->value,
         ]);
 
         Schema::table('interview_sessions', function (Blueprint $table) {

@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Str;
+
 use function Pest\Laravel\postJson;
 
 uses(RefreshDatabase::class, WithFaker::class);
@@ -24,22 +25,22 @@ it('sends messages with session id', function () {
             ->once()
             ->andReturn([
                 'messages' => ['Test response'],
-                'finished' => false
+                'finished' => false,
             ]);
     });
 
     $response = $this->postJson('/chat', [
         'sessionId' => $sessionId,
         'chatInput' => 'Test message',
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $response->assertStatus(200)
         ->assertJson([
             'output' => [
                 'messages' => ['Test response'],
-                'finished' => false
-            ]
+                'finished' => false,
+            ],
         ]);
 
     $responseData = $response->json();
@@ -52,28 +53,28 @@ it('requires session id and interview id', function () {
     $this->mock(InterviewAgent::class, function ($mock) {
         $mock->shouldReceive('chat')->andReturn([
             'messages' => ['Test response'],
-            'finished' => false
+            'finished' => false,
         ]);
     });
 
     // Missing sessionId
     $response1 = $this->postJson('/chat', [
         'chatInput' => 'Test message',
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
     $response1->assertStatus(422);
 
     // Missing chatInput is valid (initialization)
     $response2 = $this->postJson('/chat', [
         'sessionId' => Str::uuid()->toString(),
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
     $response2->assertStatus(200);
 
     // Missing interviewId
     $response3 = $this->postJson('/chat', [
         'sessionId' => Str::uuid()->toString(),
-        'chatInput' => 'Test message'
+        'chatInput' => 'Test message',
     ]);
     $response3->assertStatus(422);
 });
@@ -87,21 +88,21 @@ it('can initialize chat with empty message', function () {
             ->once()
             ->andReturn([
                 'messages' => ['Welcome message'],
-                'finished' => false
+                'finished' => false,
             ]);
     });
 
     $response = $this->postJson('/chat', [
         'sessionId' => $sessionId,
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $response->assertStatus(200)
         ->assertJson([
             'output' => [
                 'messages' => ['Welcome message'],
-                'finished' => false
-            ]
+                'finished' => false,
+            ],
         ]);
 });
 
@@ -112,7 +113,7 @@ it('rejects new messages for finished interviews', function () {
         'interview_id' => $interview->id,
         'messages' => [
             ['type' => 'user', 'content' => 'Hello'],
-            ['type' => 'assistant', 'content' => 'Thank you for completing this interview.']
+            ['type' => 'assistant', 'content' => 'Thank you for completing this interview.'],
         ],
         'summary' => 'This is a summary',
         'topics' => [['key' => 'topic1', 'messages' => ['Info 1']]],
@@ -126,14 +127,14 @@ it('rejects new messages for finished interviews', function () {
     $response = postJson('/chat', [
         'sessionId' => $session->id,
         'interviewId' => $interview->id,
-        'chatInput' => 'One more question...'
+        'chatInput' => 'One more question...',
     ]);
 
     $response->assertStatus(400);
 
     $response->assertJson([
         'error' => 'This interview is already completed and cannot accept new messages.',
-        'finished' => true
+        'finished' => true,
     ]);
 });
 
@@ -141,9 +142,9 @@ it('filters out result data from response', function () {
     $interview = Interview::factory()->create();
     $sessionId = Str::uuid()->toString();
 
-    $summary = "This is the interview summary.";
+    $summary = 'This is the interview summary.';
     $topics = [
-        ['key' => 'topic1', 'messages' => ['Info 1', 'Info 2']]
+        ['key' => 'topic1', 'messages' => ['Info 1', 'Info 2']],
     ];
 
     $this->mock(InterviewAgent::class, function ($mock) use ($summary, $topics) {
@@ -154,15 +155,15 @@ it('filters out result data from response', function () {
                 'finished' => true,
                 'result' => [
                     'summary' => $summary,
-                    'topics' => $topics
-                ]
+                    'topics' => $topics,
+                ],
             ]);
     });
 
     $response = postJson('/chat', [
         'sessionId' => $sessionId,
         'interviewId' => $interview->id,
-        'chatInput' => 'My final answer'
+        'chatInput' => 'My final answer',
     ]);
 
     $response->assertStatus(200);
@@ -170,8 +171,8 @@ it('filters out result data from response', function () {
     $response->assertJson([
         'output' => [
             'messages' => ['Thank you for your answers.'],
-            'finished' => true
-        ]
+            'finished' => true,
+        ],
     ]);
 
     $responseData = $response->json();
@@ -185,7 +186,7 @@ it('rejects initialization for finished interviews', function () {
         'interview_id' => $interview->id,
         'messages' => [
             ['type' => 'user', 'content' => 'Hello'],
-            ['type' => 'assistant', 'content' => 'Thank you for completing this interview.']
+            ['type' => 'assistant', 'content' => 'Thank you for completing this interview.'],
         ],
         'summary' => 'This is a summary',
         'topics' => [['key' => 'topic1', 'messages' => ['Info 1']]],
@@ -198,14 +199,14 @@ it('rejects initialization for finished interviews', function () {
 
     $response = postJson('/chat', [
         'sessionId' => $session->id,
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $response->assertStatus(400);
 
     $response->assertJson([
         'error' => 'This interview is already completed and cannot accept new messages.',
-        'finished' => true
+        'finished' => true,
     ]);
 });
 
@@ -224,7 +225,7 @@ it('handles very long messages appropriately', function () {
             ->once()
             ->andReturn([
                 'messages' => ['Response to valid message'],
-                'finished' => false
+                'finished' => false,
             ]);
     });
 
@@ -232,22 +233,22 @@ it('handles very long messages appropriately', function () {
     $validResponse = $this->postJson('/chat', [
         'sessionId' => $sessionId,
         'chatInput' => $validMessage,
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $validResponse->assertStatus(200)
         ->assertJson([
             'output' => [
                 'messages' => ['Response to valid message'],
-                'finished' => false
-            ]
+                'finished' => false,
+            ],
         ]);
 
     // Too long message (over 200 chars)
     $invalidResponse = $this->postJson('/chat', [
         'sessionId' => $sessionId,
         'chatInput' => $longMessage,
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $invalidResponse->assertStatus(422);
@@ -255,9 +256,9 @@ it('handles very long messages appropriately', function () {
     $invalidResponse->assertJson([
         'errors' => [
             'chatInput' => [
-                'The chat input field must not be greater than 200 characters.'
-            ]
-        ]
+                'The chat input field must not be greater than 200 characters.',
+            ],
+        ],
     ]);
 });
 
@@ -274,7 +275,7 @@ it('gracefully handles agent exceptions', function () {
     $response = $this->postJson('/chat', [
         'sessionId' => $sessionId,
         'chatInput' => 'Test message',
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $response->assertStatus(500);
@@ -287,13 +288,13 @@ it('gracefully handles agent exceptions', function () {
 it('returns 404 for draft interviews when user is not authenticated', function () {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Draft->value
+        'status' => InterviewStatus::Draft->value,
     ]);
 
     $response = $this->postJson('/chat', [
         'sessionId' => $sessionId,
         'chatInput' => 'Test message',
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $response->assertStatus(404);
@@ -305,7 +306,7 @@ it('allows access to draft interviews for authenticated users', function () {
 
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Draft->value
+        'status' => InterviewStatus::Draft->value,
     ]);
 
     $this->mock(InterviewAgent::class, function ($mock) {
@@ -313,14 +314,14 @@ it('allows access to draft interviews for authenticated users', function () {
             ->once()
             ->andReturn([
                 'messages' => ['Test response'],
-                'finished' => false
+                'finished' => false,
             ]);
     });
 
     $response = $this->postJson('/chat', [
         'sessionId' => $sessionId,
         'chatInput' => 'Test message',
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $response->assertStatus(200);
@@ -329,13 +330,13 @@ it('allows access to draft interviews for authenticated users', function () {
 it('returns 404 for completed interviews', function () {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Completed->value
+        'status' => InterviewStatus::Completed->value,
     ]);
 
     $response = $this->postJson('/chat', [
         'sessionId' => $sessionId,
         'chatInput' => 'Test message',
-        'interviewId' => $interview->id
+        'interviewId' => $interview->id,
     ]);
 
     $response->assertStatus(404);

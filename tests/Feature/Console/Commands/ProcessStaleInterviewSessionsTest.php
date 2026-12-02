@@ -19,9 +19,9 @@ it('processes stale sessions with user messages correctly', function () {
             'topics' => [
                 [
                     'key' => 'test_topic',
-                    'messages' => ['Test message']
-                ]
-            ]
+                    'messages' => ['Test message'],
+                ],
+            ],
         ]);
 
     // Create an interview
@@ -33,7 +33,7 @@ it('processes stale sessions with user messages correctly', function () {
         'interview_id' => $interview->id,
         'messages' => [
             ['type' => 'assistant', 'content' => 'Hello, how can I help you?'],
-            ['type' => 'user', 'content' => 'I need information about your services.']
+            ['type' => 'user', 'content' => 'I need information about your services.'],
         ],
         'status' => InterviewSessionStatus::inProgress,
         'metadata' => [],
@@ -60,8 +60,8 @@ it('processes stale sessions with user messages correctly', function () {
         ->and($staleSession->topics)->toBe([
             [
                 'key' => 'test_topic',
-                'messages' => ['Test message']
-            ]
+                'messages' => ['Test message'],
+            ],
         ]);
 
     // Assert that the summary and topics were updated
@@ -111,7 +111,7 @@ it('does not process recent sessions', function () {
         'interview_id' => $interview->id,
         'messages' => [
             ['type' => 'assistant', 'content' => 'Hello, how can I help you?'],
-            ['type' => 'user', 'content' => 'I need information about your services.']
+            ['type' => 'user', 'content' => 'I need information about your services.'],
         ],
         'status' => InterviewSessionStatus::inProgress,
         'metadata' => [],
