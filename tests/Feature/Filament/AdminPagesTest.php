@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\InterviewResource\Pages\EditInterview;
+use App\Filament\Resources\InterviewResource\Pages\ViewInterview;
 use App\Interviews\InterviewRules;
 use App\Models\Interview;
 use App\Models\InterviewSession;
@@ -89,4 +90,13 @@ it('saves an interview with only some topics disabled', function (): void {
         ->assertHasNoFormErrors();
 
     expect($interview->refresh()->enabledTopics())->toHaveCount(3);
+});
+
+it('generates a participant link that keeps the interview id', function (): void {
+    $interview = Interview::factory()->create();
+
+    Livewire::test(ViewInterview::class, ['record' => $interview->getRouteKey()])
+        ->mountAction('generate_url')
+        ->fillForm(['query_params' => [['key' => 'interview', 'value' => 'round-2'], ['key' => '2026', 'value' => 'spring']]])
+        ->assertMountedActionModalSee("/interviews/{$interview->id}?interview=round-2&2026=spring");
 });

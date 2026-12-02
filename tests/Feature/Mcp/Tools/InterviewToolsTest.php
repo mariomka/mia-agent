@@ -195,6 +195,14 @@ describe('get-interview-url', function (): void {
             ]);
     });
 
+    it('keeps the interview id when a query parameter is named interview or is only digits', function (): void {
+        $interview = Interview::factory()->create();
+
+        mia()->tool(GetInterviewUrl::class, ['interview_id' => $interview->id, 'query_parameters' => ['interview' => 'round-2', '2026' => 'spring']])
+            ->assertOk()
+            ->assertStructuredContentPath('url', url("/interviews/{$interview->id}?interview=round-2&2026=spring"));
+    });
+
     it('rejects query parameter names that are not plain identifiers', function (): void {
         mia()->tool(GetInterviewUrl::class, ['interview_id' => Interview::factory()->create()->id, 'query_parameters' => ['a b' => '1']])
             ->assertHasErrors(['Query parameter names may only use letters, digits, "_" and "-".']);

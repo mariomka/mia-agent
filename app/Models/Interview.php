@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 
 /**
@@ -54,10 +55,10 @@ final class Interview extends Model
      */
     public function url(array $queryParams = []): string
     {
-        return route('interview', [
-            'interview' => $this,
-            ...$queryParams,
-        ]);
+        $pageUrl = route('interview', $this);
+        $hasQueryParams = $queryParams !== [];
+
+        return $hasQueryParams ? $pageUrl.'?'.Arr::query($queryParams) : $pageUrl;
     }
 
     /**

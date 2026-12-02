@@ -22,3 +22,10 @@ test('url points to the public interview page with query params', function (): v
     expect($interview->url())->toBe(route('interview', $interview))
         ->and($interview->url(['name' => 'Ana']))->toBe(route('interview', ['interview' => $interview, 'name' => 'Ana']));
 });
+
+test('url keeps the interview id when a query param is named like a route param or is only digits', function (): void {
+    $interview = Interview::factory()->create();
+
+    expect($interview->url(['interview' => 'round-2']))->toBe(url("/interviews/{$interview->id}?interview=round-2"))
+        ->and($interview->url(['campaign' => 'x', '2026' => 'spring']))->toBe(url("/interviews/{$interview->id}?campaign=x&2026=spring"));
+});
