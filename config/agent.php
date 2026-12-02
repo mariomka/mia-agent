@@ -20,7 +20,6 @@ return [
      */
     'pricing' => [
         'claude-haiku-5-5' => ['input' => 0.10, 'output' => 0.50],
-        'gpt-4o' => ['input' => 2.50, 'output' => 10.00],
     ],
 
     /*
