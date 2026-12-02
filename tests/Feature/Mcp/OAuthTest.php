@@ -134,6 +134,37 @@ describe('discovery', function (): void {
     });
 });
 
+describe('cors', function (): void {
+    it('answers browser preflights on the discovery, OAuth and MCP endpoints', function (string $path, string $method): void {
+        $this->call('OPTIONS', $path, server: [
+            'HTTP_ORIGIN' => 'http://localhost:6274',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => $method,
+            'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'authorization, content-type, mcp-protocol-version',
+        ])
+            ->assertNoContent()
+            ->assertHeader('Access-Control-Allow-Origin', '*')
+            ->assertHeaderMissing('Access-Control-Allow-Credentials');
+    })->with([
+        ['/.well-known/oauth-protected-resource/mcp', 'GET'],
+        ['/.well-known/oauth-authorization-server', 'GET'],
+        ['/oauth/register', 'POST'],
+        ['/oauth/token', 'POST'],
+        ['/mcp', 'POST'],
+    ]);
+
+    it('lets a browser client read the MCP challenge', function (): void {
+        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Origin' => 'http://localhost:6274'])
+            ->assertUnauthorized()
+            ->assertHeader('Access-Control-Allow-Origin', '*')
+            ->assertHeader('Access-Control-Expose-Headers', 'WWW-Authenticate, Mcp-Session-Id');
+    });
+
+    it('keeps the admin and the participant chat same-origin', function (): void {
+        $this->call('OPTIONS', '/chat', server: ['HTTP_ORIGIN' => 'https://evil.example', 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST'])
+            ->assertHeaderMissing('Access-Control-Allow-Origin');
+    });
+});
+
 describe('registration', function (): void {
     it('registers a public client for an allowed redirect uri', function (string $redirectUri): void {
         $this->postJson(route('mcp.oauth.register'), ['client_name' => 'Claude', 'redirect_uris' => [$redirectUri]])
