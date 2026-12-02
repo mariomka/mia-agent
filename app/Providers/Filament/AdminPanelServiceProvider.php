@@ -33,6 +33,7 @@ final class AdminPanelServiceProvider extends PanelProvider
             ->login()
             ->brandName('Mia Agent')
             ->brandLogo(asset('images/mia-agent-logo.png'))
+            ->darkModeBrandLogo(asset('images/mia-agent-logo-dark.png'))
             ->brandLogoHeight('30px')
             ->favicon(asset('images/mia-agent-logo-squared.png'))
             ->colors([
