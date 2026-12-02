@@ -293,3 +293,19 @@ it('returns 404 for completed interviews', function (): void {
     $response = get(route('interview', $interview));
     $response->assertStatus(404);
 });
+
+it('does not share the authenticated admin user with the public chat page', function (): void {
+    $interview = Interview::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('interview', $interview))
+        ->assertInertia(fn ($page) => $page
+            ->component('Chat')
+            ->missing('auth')
+            ->where('interview', [
+                'id' => $interview->id,
+                'name' => $interview->name,
+                'agent_name' => $interview->agent_name,
+                'language' => $interview->language,
+            ]));
+});

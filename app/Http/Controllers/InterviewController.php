@@ -24,24 +24,14 @@ final class InterviewController
         $interviewSessionKey = "interview_{$interview->id}_session_id";
 
         $sessionId = $request->session()->get($interviewSessionKey);
+        $session = is_string($sessionId) ? InterviewSession::query()->find($sessionId) : null;
 
-        if ($sessionId) {
-            $session = InterviewSession::query()->find($sessionId);
-
-            if ($session === null) {
-                $sessionId = null;
-            }
-        }
-
-        if ($sessionId === null) {
-            $session = InterviewSession::query()->create([
-                'interview_id' => $interview->id,
-                // Ensure default values are set if creating
-                'messages' => [],
-                'metadata' => ['query_parameters' => $request->query()],
-                'status' => InterviewSessionStatus::inProgress,
-            ]);
-        }
+        $session ??= InterviewSession::query()->create([
+            'interview_id' => $interview->id,
+            'messages' => [],
+            'metadata' => ['query_parameters' => $request->query()],
+            'status' => InterviewSessionStatus::inProgress,
+        ]);
 
         $request->session()->put($interviewSessionKey, $session->id);
 
@@ -62,9 +52,6 @@ final class InterviewController
                 'name' => $interview->name,
                 'agent_name' => $interview->agent_name,
                 'language' => $interview->language,
-                'company_name' => $interview->company_name,
-                'product_name' => $interview->product_name,
-                'product_description' => $interview->product_description,
             ],
             'sessionId' => $session->id, // Use the definitive session ID
             'messages' => $messages,
