@@ -1,10 +1,11 @@
 {
   "chat": {
     "placeholder": "Type your message...",
-    "sendButton": "Send chat message",
-    "interviewComplete": "Interview complete",
-    "messageFailedToSend": "Message failed to send",
+    "message_input_label": "Chat message input",
+    "send_button": "Send chat message",
+    "interview_complete": "Interview complete",
+    "message_failed_to_send": "Message failed to send",
     "retry": "Retry",
-    "charactersRemaining": "characters remaining"
+    "characters_remaining": "characters remaining"
   }
 }

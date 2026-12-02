@@ -5,12 +5,32 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
-        "test": "vitest run"
+        "test": "vitest run",
+        "lint": "eslint . --fix --cache --cache-location node_modules/.cache/eslint/ && prettier --write --cache resources/",
+        "lint:check": "eslint . --cache --cache-location node_modules/.cache/eslint/ && prettier --check --cache resources/",
+        "types:check": "vue-tsc --noEmit"
     },
     "devDependencies": {
+        "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+        "@eslint/js": "^10.0.1",
+        "@intlify/eslint-plugin-vue-i18n": "^4.5.1",
+        "@stylistic/eslint-plugin": "^5.10.0",
+        "@types/node": "^26.6.9",
+        "@vue/eslint-config-typescript": "^14.9.0",
         "@vue/test-utils": "^2.6.0",
+        "eslint": "^10.15.0",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-import-resolver-typescript": "^4.4.5",
+        "eslint-plugin-import-x": "^4.18.1",
+        "eslint-plugin-vue": "^10.12.1",
         "jsdom": "^31.0.1",
-        "vitest": "^5.1.2"
+        "prettier": "^3.10.1",
+        "prettier-plugin-blade": "^3.3.3",
+        "prettier-plugin-tailwindcss": "^0.8.1",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.74.0",
+        "vitest": "^5.1.2",
+        "vue-tsc": "^3.3.14"
     },
     "dependencies": {
         "@inertiajs/vue3": "^3.11.0",

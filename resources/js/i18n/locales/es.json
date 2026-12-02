@@ -1,10 +1,11 @@
 {
   "chat": {
     "placeholder": "Escribe tu mensaje...",
-    "sendButton": "Enviar mensaje",
-    "interviewComplete": "Entrevista completa",
-    "messageFailedToSend": "Error al enviar el mensaje",
+    "message_input_label": "Campo de mensaje del chat",
+    "send_button": "Enviar mensaje",
+    "interview_complete": "Entrevista completa",
+    "message_failed_to_send": "Error al enviar el mensaje",
     "retry": "Reintentar",
-    "charactersRemaining": "caracteres restantes"
+    "characters_remaining": "caracteres restantes"
   }
 }

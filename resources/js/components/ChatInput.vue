@@ -1,102 +1,105 @@
-<script setup>
-import { ref, onMounted, computed } from 'vue';
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 
-const props = defineProps({
-  isLoading: {
-    type: Boolean,
-    default: false,
-  },
-});
+const props = withDefaults(defineProps<{ isLoading?: boolean }>(), {
+  isLoading: false,
+})
 
-const emit = defineEmits(['sendMessage']);
+const emit = defineEmits<{
+  sendMessage: [text: string]
+}>()
 
-const messageText = ref('');
-const textareaRef = ref(null);
-const isFocused = ref(false);
-const MAX_CHARS = 200;
+const messageText = ref('')
+const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const isFocused = ref(false)
+const MAX_CHARS = 200
+const MAX_ROWS = 5
 
 const sendMessage = () => {
-  const textToSend = messageText.value.trim();
+  const textToSend = messageText.value.trim()
+
   if (textToSend && !props.isLoading) {
-    emit('sendMessage', textToSend);
-    messageText.value = ''; // Clear input after sending
-    // Reset textarea height after sending
+    emit('sendMessage', textToSend)
+    messageText.value = ''
+
     if (textareaRef.value) {
-      textareaRef.value.rows = 1;
-      // Refocus the textarea after sending
-      textareaRef.value.focus();
+      textareaRef.value.rows = 1
+      textareaRef.value.focus()
     }
   }
-};
+}
 
-// Handle Enter key press (Shift+Enter for new line)
-const handleKeydown = (event) => {
+const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault(); // Prevent default newline behavior
+    event.preventDefault()
+
     if (!props.isLoading) {
-      sendMessage();
+      sendMessage()
     }
   }
-};
+}
 
-// Basic auto-resize logic for textarea
-const handleInput = (event) => {
-  const textarea = event.target;
+const handleInput = (event: Event) => {
+  const textarea = event.target as HTMLTextAreaElement
 
-  // Limit text to MAX_CHARS characters
   if (textarea.value.length > MAX_CHARS) {
-    textarea.value = textarea.value.substring(0, MAX_CHARS);
-    messageText.value = textarea.value;
+    textarea.value = textarea.value.substring(0, MAX_CHARS)
+    messageText.value = textarea.value
   }
 
-  textarea.rows = 1; // Reset rows to recalculate height
-  const lines = textarea.value.split('\n').length;
-  const maxRows = 5; // Maximum number of rows before scrolling
-  textarea.rows = Math.min(lines, maxRows);
-};
+  textarea.rows = 1
+  const lines = textarea.value.split('\n').length
+  textarea.rows = Math.min(lines, MAX_ROWS)
+}
 
-// Character counter logic
-const remainingChars = computed(() => MAX_CHARS - messageText.value.length);
+const remainingChars = computed(() => MAX_CHARS - messageText.value.length)
 const charCounterClass = computed(() => {
-  if (remainingChars.value <= 20) return 'text-red-500';
-  if (remainingChars.value <= 50) return 'text-amber-500';
-  return 'text-gray-400';
-});
+  if (remainingChars.value <= 20) {
+    return 'text-red-500'
+  }
 
-// Focus the textarea when component is mounted
+  if (remainingChars.value <= 50) {
+    return 'text-amber-500'
+  }
+
+  return 'text-gray-400'
+})
+
 onMounted(() => {
   if (textareaRef.value) {
-    textareaRef.value.focus();
+    textareaRef.value.focus()
   }
-});
+})
 
 const handleFocus = () => {
-  isFocused.value = true;
-};
+  isFocused.value = true
+}
 
 const handleBlur = () => {
-  isFocused.value = false;
-};
+  isFocused.value = false
+}
 
-// Compute send button classes
 const sendButtonClass = computed(() => {
-  const baseClasses = 'p-3 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 ease-in-out shrink-0';
+  const baseClasses =
+    'p-3 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 ease-in-out shrink-0'
 
   if (!messageText.value.trim() || props.isLoading) {
-    return `${baseClasses} text-gray-400 bg-gray-100`;
+    return `${baseClasses} text-gray-400 bg-gray-100`
   }
 
-  return `${baseClasses} text-white bg-indigo-600 hover:bg-indigo-700 shadow-md hover:shadow-lg`;
-});
+  return `${baseClasses} text-white bg-indigo-600 hover:bg-indigo-700 shadow-md hover:shadow-lg`
+})
 </script>
 
 <template>
   <!-- Modern glass morphism input container -->
-  <div class="bg-gradient-to-r from-indigo-50/80 to-purple-50/80 backdrop-blur-md border-t border-indigo-100/50 shadow-xs">
-    <div class="flex flex-col max-w-[800px] mx-auto px-4 py-3 sm:px-6">
+  <div
+    class="border-t border-indigo-100/50 bg-gradient-to-r from-indigo-50/80 to-purple-50/80 shadow-xs backdrop-blur-md"
+  >
+    <div class="mx-auto flex max-w-[800px] flex-col px-4 py-3 sm:px-6">
       <!-- Input area with glass effect -->
       <div
-        class="flex items-center space-x-2 bg-white/70 backdrop-blur-sm rounded-2xl px-4 py-2 border border-indigo-100/50 shadow-xs transition-all duration-300 ease-in-out"
+        class="flex items-center space-x-2 rounded-2xl border border-indigo-100/50 bg-white/70 px-4 py-2 shadow-xs backdrop-blur-sm transition-all duration-300 ease-in-out"
         :class="{ 'border-indigo-300/70 shadow-md ring-1 ring-indigo-300/30': isFocused }"
       >
         <textarea
@@ -106,11 +109,11 @@ const sendButtonClass = computed(() => {
           @input="handleInput"
           @focus="handleFocus"
           @blur="handleBlur"
-          class="flex-1 py-2 px-1 bg-transparent border-none rounded-lg focus:outline-none resize-none transition duration-150 ease-in-out text-base"
+          class="flex-1 resize-none rounded-lg border-none bg-transparent px-1 py-2 text-base transition duration-150 ease-in-out focus:outline-none"
           :placeholder="$t('chat.placeholder')"
           rows="1"
-          style="min-height: 40px; max-height: 120px;"
-          aria-label="Chat message input"
+          style="min-height: 40px; max-height: 120px"
+          :aria-label="$t('chat.message_input_label')"
           autofocus
           maxlength="200"
         ></textarea>
@@ -119,18 +122,29 @@ const sendButtonClass = computed(() => {
           @click="sendMessage"
           :disabled="!messageText.trim() || props.isLoading"
           :class="sendButtonClass"
-          :aria-label="$t('chat.sendButton')"
+          :aria-label="$t('chat.send_button')"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+            class="h-5 w-5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"
+            />
           </svg>
         </button>
       </div>
 
       <!-- Character counter and loading state -->
-      <div class="flex justify-between items-center mt-1 px-2">
+      <div class="mt-1 flex items-center justify-between px-2">
         <div :class="['text-xs transition-all', charCounterClass]">
-          {{ remainingChars }} {{ $t('chat.charactersRemaining') }}
+          {{ remainingChars }} {{ $t('chat.characters_remaining') }}
         </div>
       </div>
     </div>

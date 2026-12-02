@@ -1,94 +1,75 @@
-<script setup>
-import { computed, onMounted, ref } from 'vue';
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import type { ChatMessage } from '@/types/chat'
 
-const props = defineProps({
-  message: {
-    type: Object,
-    required: true,
-    validator: (value) => {
-      return (
-        typeof value.id === 'string' &&
-        (value.sender === 'ai' || value.sender === 'user') &&
-        typeof value.text === 'string' &&
-        (!value.status || ['sending', 'sent', 'error'].includes(value.status))
-      );
-    },
-  },
-});
+const props = defineProps<{
+  message: ChatMessage
+}>()
 
-const emit = defineEmits(['retry']);
+const emit = defineEmits<{
+  retry: [messageId: string]
+}>()
 
-// Animation state
-const isVisible = ref(false);
+const isVisible = ref(false)
 
-// Show the message with a slight delay and staggered animation
 onMounted(() => {
   setTimeout(() => {
-    isVisible.value = true;
-  }, 50);
-});
+    isVisible.value = true
+  }, 50)
+})
 
-// Use computed properties for classes for better readability
-const alignmentClass = computed(() => {
-  return props.message.sender === 'ai' ? 'justify-start' : 'justify-end';
-});
+const alignmentClass = computed(() => (props.message.sender === 'ai' ? 'justify-start' : 'justify-end'))
 
-const isError = computed(() => props.message.status === 'error');
-const isSending = computed(() => props.message.status === 'sending');
+const isError = computed(() => props.message.status === 'error')
 
 const bubbleClass = computed(() => {
   if (isError.value) {
-    return 'bg-red-50/90 backdrop-blur-sm border border-red-200 text-red-700 shadow-xs';
+    return 'bg-red-50/90 backdrop-blur-sm border border-red-200 text-red-700 shadow-xs'
   }
-  return props.message.sender === 'ai'
-    ? 'bg-purple-50/90 backdrop-blur-sm border border-purple-100 text-gray-800 shadow-xs' // AI: Subtle purple solid color
-    : 'bg-indigo-50/90 backdrop-blur-sm border border-indigo-100 text-indigo-900 shadow-xs'; // User: Indigo tinted glass
-});
 
-const roundedCornerClass = computed(() => {
   return props.message.sender === 'ai'
-    ? 'rounded-t-2xl rounded-br-2xl rounded-bl-sm' // AI: rounded except top-left
-    : 'rounded-t-2xl rounded-br-sm rounded-bl-2xl'; // User: rounded except top-right and bottom-right
-});
+    ? 'bg-purple-50/90 backdrop-blur-sm border border-purple-100 text-gray-800 shadow-xs'
+    : 'bg-indigo-50/90 backdrop-blur-sm border border-indigo-100 text-indigo-900 shadow-xs'
+})
+
+const roundedCornerClass = computed(() =>
+  props.message.sender === 'ai'
+    ? 'rounded-t-2xl rounded-br-2xl rounded-bl-sm'
+    : 'rounded-t-2xl rounded-br-sm rounded-bl-2xl',
+)
 
 const animationClass = computed(() => {
-  const baseAnimation = isVisible.value
-    ? 'opacity-100 translate-y-0'
-    : 'opacity-0 translate-y-3';
+  const baseAnimation = isVisible.value ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+  const slideDirection = props.message.sender === 'ai' ? 'animate-slide-in-from-left' : 'animate-slide-in-from-right'
 
-  const slideDirection = props.message.sender === 'ai'
-    ? 'animate-slide-in-from-left'
-    : 'animate-slide-in-from-right';
-
-  return `${baseAnimation} ${isVisible.value ? slideDirection : ''}`;
-});
+  return `${baseAnimation} ${isVisible.value ? slideDirection : ''}`
+})
 
 const handleRetry = () => {
-  emit('retry', props.message.id);
+  emit('retry', props.message.id)
 }
-
 </script>
 
 <template>
-  <div :class="['flex w-full mb-3', alignmentClass]">
+  <div :class="['mb-3 flex w-full', alignmentClass]">
     <!-- Using Tailwind for animation -->
     <div
       :class="[
-        'py-3 px-4 text-base sm:text-lg max-w-xs sm:max-w-md lg:max-w-lg relative group',
-        'transition-all duration-300 ease-out transform',
+        'group relative max-w-xs px-4 py-3 text-base sm:max-w-md sm:text-lg lg:max-w-lg',
+        'transform transition-all duration-300 ease-out',
         bubbleClass,
         roundedCornerClass,
-        animationClass
+        animationClass,
       ]"
     >
-      <p class="whitespace-pre-wrap font-normal leading-relaxed">{{ message.text }}</p>
+      <p class="leading-relaxed font-normal whitespace-pre-wrap">{{ message.text }}</p>
 
       <!-- Error Indicator & Retry Button -->
-      <div v-if="isError" class="mt-2 pt-1 border-t border-red-200">
-        <p class="text-xs italic text-red-600 mb-1">{{ $t('chat.messageFailedToSend') }}</p>
+      <div v-if="isError" class="mt-2 border-t border-red-200 pt-1">
+        <p class="mb-1 text-xs text-red-600 italic">{{ $t('chat.message_failed_to_send') }}</p>
         <button
           @click="handleRetry"
-          class="text-xs font-medium text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 rounded-full py-0.5 transition-all duration-200"
+          class="rounded-full py-0.5 text-xs font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-800 focus:ring-2 focus:ring-indigo-300 focus:outline-none"
         >
           {{ $t('chat.retry') }}
         </button>

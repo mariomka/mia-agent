@@ -1,0 +1,8 @@
+resources/views/mail/*
+resources/views/agents/
+composer.json
+CLAUDE.md
+AGENTS.md
+public/
+.claude/
+vendor/
