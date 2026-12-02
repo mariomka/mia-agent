@@ -33,6 +33,8 @@ final class ChatController
         }, headers: [
             'Cache-Control' => 'no-cache, no-transform',
             'Content-Type' => 'text/event-stream',
+            // Stops nginx reverse proxies, such as Plesk's, from buffering the stream until the turn ends.
+            'X-Accel-Buffering' => 'no',
         ]);
     }
 }

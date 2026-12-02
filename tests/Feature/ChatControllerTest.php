@@ -91,7 +91,9 @@ it('streams the agent reply and stores the turn', function (): void {
 
     $response = chat($session, 'Every day');
 
-    $response->assertOk()->assertHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    $response->assertOk()
+        ->assertHeader('Content-Type', 'text/event-stream; charset=utf-8')
+        ->assertHeader('X-Accel-Buffering', 'no');
     $events = streamedEvents($response);
     expect(textOf($events))->toBe('Thanks! How often do you use it?')
         ->and(end($events))->toBe(['type' => 'done'])
