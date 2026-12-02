@@ -10,7 +10,6 @@
 
     <title inertia>{{ config('app.name', 'Mia Agent') }}</title>
 
-    @routes
     @vite(['resources/js/app.ts'])
     @inertiaHead
 </head>

@@ -303,12 +303,19 @@ it('does not share the authenticated admin user with the public chat page', func
         ->assertInertia(fn ($page) => $page
             ->component('Chat')
             ->missing('auth')
-            ->where('interview', [
-                'id' => $interview->id,
-                'name' => $interview->name,
-                'agent_name' => $interview->agent_name,
-                'language' => $interview->language,
-            ]));
+            ->where('interview', ['id' => $interview->id]));
+});
+
+it('keeps the internal interview details and the route map off the public chat page', function (): void {
+    $interview = Interview::factory()->create(['name' => 'Internal: churned enterprise accounts', 'agent_name' => 'Zorbalina']);
+
+    $html = (string) get(route('interview', $interview))->assertOk()->getContent();
+
+    expect($html)->not->toContain('Internal: churned enterprise accounts')
+        ->not->toContain('Zorbalina')
+        ->not->toContain('filament.admin')
+        ->not->toContain('passport.')
+        ->not->toContain('Ziggy');
 });
 
 it('keeps opening the interview page after a burst of chat turns', function (): void {

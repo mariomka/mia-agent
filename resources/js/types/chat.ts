@@ -24,9 +24,6 @@ export interface ChatErrorResponse {
 
 export interface Interview {
   id: string
-  name: string
-  agent_name: string
-  language: string
 }
 
 export interface ChatPageProps {

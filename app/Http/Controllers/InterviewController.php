@@ -47,12 +47,7 @@ final class InterviewController
 
         // Send data to frontend
         return Inertia::render('Chat', [
-            'interview' => [
-                'id' => $interview->id,
-                'name' => $interview->name,
-                'agent_name' => $interview->agent_name,
-                'language' => $interview->language,
-            ],
+            'interview' => ['id' => $interview->id],
             'sessionId' => $session->id, // Use the definitive session ID
             'messages' => $messages,
             'is_finished' => $session->status !== InterviewSessionStatus::inProgress,
