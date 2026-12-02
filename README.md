@@ -79,7 +79,9 @@ The MCP server lives at `/mcp`. A client only needs that URL. It discovers the O
 - **Claude (web and desktop):** go to Settings, then Connectors, add a custom connector, and enter `https://<your-host>/mcp`. Claude must be able to reach the host over HTTPS.
 - **Claude Code:** run `claude mcp add --transport http mia https://<your-host>/mcp`, then `/mcp` inside Claude Code to sign in.
 
-The tools are `list-interviews`, `get-interview`, `create-interview`, `update-interview`, `delete-interview`, `get-interview-url`, `search-sessions`, `get-session`, `delete-sessions` and `get-interview-report`.
+The tools are `list-interviews`, `get-interview`, `create-interview`, `update-interview`, `delete-interview`, `get-interview-url`, `search-sessions`, `get-session`, `delete-sessions`, `get-interview-report`, `list-connections` and `revoke-connection`.
+
+In the admin panel, the user menu opens **MCP Connections**. It shows the server URL and the clients connected to your account, and revokes any of them.
 
 Access tokens last one hour and refresh tokens 30 days. In production, set `PASSPORT_PRIVATE_KEY` and `PASSPORT_PUBLIC_KEY` (generate them with `php artisan passport:keys`) and run the scheduler, which purges expired tokens and abandoned client registrations daily.
 

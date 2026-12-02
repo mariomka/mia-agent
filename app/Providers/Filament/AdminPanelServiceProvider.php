@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\McpConnections;
 use App\Filament\Widgets\RecentCompletedSessionsWidget;
 use App\Filament\Widgets\SpendingStatsWidget;
 use App\Filament\Widgets\StatsOverviewWidget;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -40,6 +42,12 @@ final class AdminPanelServiceProvider extends PanelProvider
                 'primary' => Color::Indigo,
             ])
             ->topNavigation()
+            ->userMenuItems([
+                Action::make('mcp_connections')
+                    ->label('MCP Connections')
+                    ->icon('heroicon-o-link')
+                    ->url(fn (): string => McpConnections::getUrl()),
+            ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

@@ -27,6 +27,8 @@ it('lists every tool with read-only and destructive hints for the client', funct
         'get-session' => true,
         'delete-sessions' => false,
         'get-interview-report' => true,
+        'list-connections' => true,
+        'revoke-connection' => false,
     ]);
 });
 

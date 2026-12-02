@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\Connections\ListConnections;
+use App\Mcp\Tools\Connections\RevokeConnection;
 use App\Mcp\Tools\Interviews\CreateInterview;
 use App\Mcp\Tools\Interviews\DeleteInterview;
 use App\Mcp\Tools\Interviews\GetInterview;
@@ -50,5 +52,7 @@ final class MiaServer extends Server
         GetSession::class,
         DeleteSessions::class,
         GetInterviewReport::class,
+        ListConnections::class,
+        RevokeConnection::class,
     ];
 }
