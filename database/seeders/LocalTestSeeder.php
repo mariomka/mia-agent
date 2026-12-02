@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\Interview;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -13,11 +12,6 @@ final class LocalTestSeeder extends Seeder
 {
     public function run(): void
     {
-        User::factory()->create([
-            'name' => 'Mario',
-            'email' => 'mario@mjp.one',
-        ]);
-
         // Product/User Interview Example
         Interview::factory()->create([
             'id' => 'cc9b9356-ecfa-489e-b8b8-8a965e252a49',

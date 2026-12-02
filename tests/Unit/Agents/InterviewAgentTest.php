@@ -126,15 +126,15 @@ it('asks for a closing message without tools when the agent ended silently', fun
 
 it('gives the agent the interview context without HTML escaping', function (): void {
     $interview = Interview::factory()->make([
-        'target_name' => 'iDoctus & Co',
-        'target_additional_context' => "Kleia is iDoctus' AI assistant for doctors.",
+        'target_name' => 'Foodie & Co',
+        'target_additional_context' => "Chefbot is Foodie's AI assistant for diners.",
     ]);
 
     $instructions = new InterviewAgent($interview, [], false)->instructions();
 
     expect($instructions)
-        ->toContain("Kleia is iDoctus' AI assistant for doctors.")
-        ->toContain('iDoctus & Co')
+        ->toContain("Chefbot is Foodie's AI assistant for diners.")
+        ->toContain('Foodie & Co')
         ->not->toContain('&amp;')
         ->not->toContain('&#039;');
 });
