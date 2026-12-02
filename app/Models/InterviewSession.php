@@ -31,6 +31,8 @@ use Override;
  * @property int $input_tokens
  * @property int $output_tokens
  * @property numeric-string $cost
+ * @property numeric-string $audio_seconds
+ * @property numeric-string $audio_cost
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Interview $interview
@@ -106,15 +108,23 @@ final class InterviewSession extends Model
     {
         $model = config()->string('agent.transcription.model');
         $pricePerMinute = config()->array('agent.transcription_pricing')[$model] ?? null;
-        $hasPricing = is_numeric($pricePerMinute) && $usage->audioSeconds !== null;
+        $audioSeconds = $usage->audioSeconds;
 
-        if (! $hasPricing) {
+        if ($audioSeconds === null || ! is_numeric($pricePerMinute)) {
             Log::warning("No audio pricing or duration for transcription model [{$model}], recording zero cost.");
+        }
 
+        if ($audioSeconds === null) {
             return;
         }
 
-        $this->increment('cost', round($usage->audioSeconds / 60 * (float) $pricePerMinute, 6));
+        $audioCost = is_numeric($pricePerMinute) ? round($audioSeconds / 60 * (float) $pricePerMinute, 6) : 0.0;
+
+        $this->incrementEach([
+            'audio_seconds' => round($audioSeconds, 2),
+            'audio_cost' => $audioCost,
+            'cost' => $audioCost,
+        ]);
     }
 
     /**
@@ -132,6 +142,8 @@ final class InterviewSession extends Model
             'input_tokens' => 'integer',
             'output_tokens' => 'integer',
             'cost' => 'decimal:6',
+            'audio_seconds' => 'decimal:2',
+            'audio_cost' => 'decimal:6',
         ];
     }
 }

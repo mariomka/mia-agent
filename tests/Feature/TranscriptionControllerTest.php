@@ -54,14 +54,18 @@ function transcriptionLasting(float $seconds): TranscriptionResponse
     return new TranscriptionResponse('Hello', new Collection, new TranscriptionUsage(audioSeconds: $seconds), new Meta);
 }
 
-it('adds the audio cost to the session', function (): void {
+it('adds the audio duration and cost to the session, apart and in the total', function (): void {
     config(['agent.transcription.model' => 'gpt-transcribe', 'agent.transcription_pricing' => ['gpt-transcribe' => 0.006]]);
-    Transcription::fake([transcriptionLasting(30)]);
+    Transcription::fake([transcriptionLasting(30), transcriptionLasting(15.5)]);
     $session = InterviewSession::factory()->for(Interview::factory())->create(['cost' => 1]);
 
     transcribe($session, recording())->assertOk();
+    transcribe($session, recording())->assertOk();
 
-    expect((float) $session->refresh()->cost)->toBe(1.003);
+    $session->refresh();
+    expect((float) $session->audio_seconds)->toBe(45.5)
+        ->and((float) $session->audio_cost)->toBe(0.00455)
+        ->and((float) $session->cost)->toBe(1.00455);
 });
 
 it('keeps the audio cost when a concurrent chat turn adds its usage afterwards', function (): void {
@@ -83,7 +87,7 @@ it('keeps the audio cost when a concurrent chat turn adds its usage afterwards',
     expect((float) $session->refresh()->cost)->toBe(0.008);
 });
 
-it('records no audio cost and warns when the model has no pricing', function (): void {
+it('records the audio duration at no cost and warns when the model has no pricing', function (): void {
     config(['agent.transcription.model' => 'unpriced-transcriber']);
     Log::spy();
     Transcription::fake([transcriptionLasting(30)]);
@@ -91,7 +95,10 @@ it('records no audio cost and warns when the model has no pricing', function ():
 
     transcribe($session, recording())->assertOk();
 
-    expect((float) $session->refresh()->cost)->toBe(0.0);
+    $session->refresh();
+    expect((float) $session->cost)->toBe(0.0)
+        ->and((float) $session->audio_cost)->toBe(0.0)
+        ->and((float) $session->audio_seconds)->toBe(30.0);
     Log::shouldHaveReceived('warning')->with('No audio pricing or duration for transcription model [unpriced-transcriber], recording zero cost.');
 });
 

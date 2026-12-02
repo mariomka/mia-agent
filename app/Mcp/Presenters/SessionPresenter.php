@@ -44,6 +44,8 @@ final class SessionPresenter
             'topics' => $session->topics ?? [],
             'input_tokens' => $session->input_tokens,
             'output_tokens' => $session->output_tokens,
+            'audio_seconds' => (float) $session->audio_seconds,
+            'audio_cost' => (float) $session->audio_cost,
         ];
     }
 }

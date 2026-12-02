@@ -37,6 +37,8 @@ it('renders a completed interview session with its result', function (): void {
     $session = InterviewSession::factory()->for($interview)->create([
         'status' => 'completed',
         'cost' => '0.004313',
+        'audio_seconds' => '65.4',
+        'audio_cost' => '0.0049',
         'messages' => [
             ['type' => 'user', 'content' => 'Hello'],
             ['type' => 'assistant', 'content' => 'Hi there'],
@@ -46,7 +48,9 @@ it('renders a completed interview session with its result', function (): void {
     $this->get(route('filament.admin.resources.interview-sessions.view', $session))
         ->assertOk()
         ->assertSeeText($session->id)
-        ->assertSeeText('$0.0043');
+        ->assertSeeText('$0.0043')
+        ->assertSeeText('1m 5s')
+        ->assertSeeText('$0.0049');
 });
 
 it('labels interview statuses for humans', function (): void {

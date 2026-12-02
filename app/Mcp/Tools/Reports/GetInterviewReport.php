@@ -68,7 +68,7 @@ final class GetInterviewReport extends Tool
 
         $query = SessionFilters::query($validated);
         $statusCounts = (clone $query)->reorder()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
-        $totals = (clone $query)->reorder()->toBase()->selectRaw('count(*) as sessions, coalesce(sum(cost), 0) as cost, coalesce(sum(input_tokens), 0) as input_tokens, coalesce(sum(output_tokens), 0) as output_tokens')->first();
+        $totals = (clone $query)->reorder()->toBase()->selectRaw('count(*) as sessions, coalesce(sum(cost), 0) as cost, coalesce(sum(input_tokens), 0) as input_tokens, coalesce(sum(output_tokens), 0) as output_tokens, coalesce(sum(audio_seconds), 0) as audio_seconds, coalesce(sum(audio_cost), 0) as audio_cost')->first();
         $sessions = $query->limit(self::MAX_SESSIONS)->get();
         $sessionCount = Number::toInt($totals->sessions ?? null);
         $totalCost = Number::toFloat($totals->cost ?? null);
@@ -88,6 +88,8 @@ final class GetInterviewReport extends Tool
                 'average_per_session' => $sessionCount > 0 ? round($totalCost / $sessionCount, 6) : 0.0,
                 'input_tokens' => Number::toInt($totals->input_tokens ?? null),
                 'output_tokens' => Number::toInt($totals->output_tokens ?? null),
+                'audio_seconds' => round(Number::toFloat($totals->audio_seconds ?? null), 2),
+                'audio_cost' => round(Number::toFloat($totals->audio_cost ?? null), 6),
             ],
             'topics' => $this->topics($interview, $sessions),
             'summaries' => $sessions

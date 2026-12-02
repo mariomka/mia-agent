@@ -29,6 +29,8 @@ it('aggregates counts, cost, topic answers and summaries across sessions', funct
         'cost' => '0.25',
         'input_tokens' => 100,
         'output_tokens' => 10,
+        'audio_seconds' => '20',
+        'audio_cost' => '0.0015',
         'metadata' => ['query_parameters' => ['user_id' => '42']],
         'created_at' => now()->subHour(),
     ]);
@@ -49,7 +51,7 @@ it('aggregates counts, cost, topic answers and summaries across sessions', funct
             'sessions.total' => 3,
             'sessions.by_status' => ['in_progress' => 1, 'completed' => 1, 'partially_completed' => 1, 'canceled' => 0],
             'sessions.is_truncated' => false,
-            'cost' => ['total' => 1, 'average_per_session' => 0.333333, 'input_tokens' => 400, 'output_tokens' => 40],
+            'cost' => ['total' => 1, 'average_per_session' => 0.333333, 'input_tokens' => 400, 'output_tokens' => 40, 'audio_seconds' => 20, 'audio_cost' => 0.0015],
             'topics' => [
                 ['key' => 'payment', 'question' => 'How do you pay?', 'enabled' => true, 'answered_sessions' => 2, 'answers' => [
                     ['session_id' => $cash->id, 'messages' => ['Cash', 'Never card']],

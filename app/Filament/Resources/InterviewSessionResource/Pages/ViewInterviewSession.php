@@ -7,6 +7,7 @@ namespace App\Filament\Resources\InterviewSessionResource\Pages;
 use App\Enums\InterviewSessionStatus;
 use App\Filament\Resources\InterviewSessionResource;
 use App\Models\InterviewSession;
+use Carbon\CarbonInterval;
 use Filament\Actions\DeleteAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
@@ -134,8 +135,15 @@ final class ViewInterviewSession extends ViewRecord
                                             ->label('Input Tokens'),
                                         TextEntry::make('output_tokens')
                                             ->label('Output Tokens'),
+                                        TextEntry::make('audio_seconds')
+                                            ->label('Dictated Audio')
+                                            ->formatStateUsing(fn (string $state): string => CarbonInterval::seconds((int) round((float) $state))->cascade()->forHumans(short: true)),
+                                        TextEntry::make('audio_cost')
+                                            ->label('Audio Cost')
+                                            ->money('USD', decimalPlaces: 4),
                                         TextEntry::make('cost')
                                             ->label('Total Cost')
+                                            ->helperText('Tokens and dictated audio.')
                                             ->money('USD', decimalPlaces: 4),
                                     ]),
 
