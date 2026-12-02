@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Filament\Resources\InterviewResource\Pages\EditInterview;
+use App\Interviews\InterviewRules;
 use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 
@@ -59,4 +62,31 @@ it('labels interview statuses for humans', function (): void {
     $this->get(route('filament.admin.resources.interviews.index'))
         ->assertOk()
         ->assertSeeText('Published');
+});
+
+it('requires at least one enabled topic when saving an interview', function (): void {
+    $interview = Interview::factory()->create();
+    $originalTopics = $interview->topics;
+    $disabledTopics = array_map(fn (array $topic): array => [...$topic, 'enabled' => false], $originalTopics ?? []);
+
+    Livewire::test(EditInterview::class, ['record' => $interview->getRouteKey()])
+        ->fillForm(['topics' => $disabledTopics])
+        ->call('save')
+        ->assertHasFormErrors(['topics'])
+        ->assertSee(InterviewRules::NO_ENABLED_TOPIC_MESSAGE);
+
+    expect($interview->refresh()->topics)->toBe($originalTopics);
+});
+
+it('saves an interview with only some topics disabled', function (): void {
+    $interview = Interview::factory()->create();
+    $topics = $interview->topics ?? [];
+    $topics[0]['enabled'] = false;
+
+    Livewire::test(EditInterview::class, ['record' => $interview->getRouteKey()])
+        ->fillForm(['topics' => $topics])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($interview->refresh()->enabledTopics())->toHaveCount(3);
 });

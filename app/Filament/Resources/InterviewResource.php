@@ -12,6 +12,7 @@ use App\Filament\Resources\InterviewResource\Pages\EditInterview;
 use App\Filament\Resources\InterviewResource\Pages\ListInterviews;
 use App\Filament\Resources\InterviewResource\Pages\ViewInterview;
 use App\Filament\Resources\InterviewResource\RelationManagers\SessionsRelationManager;
+use App\Interviews\InterviewRules;
 use App\Models\Interview;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -233,7 +234,8 @@ final class InterviewResource extends Resource
                                     ->addActionLabel('Add a topic')
                                     ->addActionAlignment(Alignment::Start)
                                     ->minItems(1)
-                                    ->maxItems(10),
+                                    ->maxItems(10)
+                                    ->rules([InterviewRules::hasEnabledTopic(...)]),
                             ])
                             ->columnSpan([
                                 'default' => 1,

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\InterviewStatus;
+use App\Interviews\InterviewRules;
 use App\Mcp\Servers\MiaServer;
 use App\Mcp\Tools\Interviews\CreateInterview;
 use App\Mcp\Tools\Interviews\DeleteInterview;
@@ -89,6 +90,17 @@ describe('create-interview', function (): void {
 
         expect(Interview::query()->count())->toBe(0);
     });
+
+    it('rejects topics that are all disabled', function (): void {
+        mia()->tool(CreateInterview::class, [
+            'name' => 'Checkout feedback',
+            'interview_type' => 'User Interview',
+            'target_name' => 'Foodie',
+            'topics' => [['question' => 'How do you pay?', 'enabled' => false]],
+        ])->assertHasErrors([InterviewRules::NO_ENABLED_TOPIC_MESSAGE]);
+
+        expect(Interview::query()->count())->toBe(0);
+    });
 });
 
 describe('update-interview', function (): void {
@@ -116,6 +128,18 @@ describe('update-interview', function (): void {
         mia()->tool(UpdateInterview::class, ['interview_id' => $interview->id, 'status' => 'archived'])->assertHasErrors();
 
         expect($interview->refresh()->name)->toBe('Old');
+    });
+
+    it('rejects topics that are all disabled', function (): void {
+        $interview = Interview::factory()->create();
+        $originalTopics = $interview->topics;
+
+        mia()->tool(UpdateInterview::class, [
+            'interview_id' => $interview->id,
+            'topics' => [['question' => 'How do you pay?', 'enabled' => false], ['question' => 'What fails?', 'enabled' => false]],
+        ])->assertHasErrors([InterviewRules::NO_ENABLED_TOPIC_MESSAGE]);
+
+        expect($interview->refresh()->topics)->toBe($originalTopics);
     });
 });
 
