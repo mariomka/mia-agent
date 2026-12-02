@@ -4,65 +4,83 @@
 
 # Mia Agent
 
-AI Interview Agent - An intelligent interviewing system using AI to conduct automated interviews.
-
-## Project Overview
-
-Mia Agent provides a minimalist chat interface for users to interact with an AI conducting structured interviews. The system features a conversational AI that guides interviews with dynamic questioning based on predefined topics and language settings.
+Mia Agent runs user interviews through an AI interviewer. You define the interview in an admin panel. You then share a link, and participants answer in a chat. When an interview ends, Mia Agent summarizes it and groups the answers by topic.
 
 ## Features
 
-- **AI-Powered Interviews**: Streams interviews from AI models through the Laravel AI SDK
-- **Multi-language Support**: Configure interviews in different languages
-- **Topic-based Structure**: Organize interviews around configurable topics
-- **Session Management**: Track and store interview sessions with complete conversation history
-- **Real-time Chat Interface**: Clean, modern UI with real-time message display
-- **Admin Dashboard**: Comprehensive admin panel to manage interviews and view results
-- **Interview Analytics**: Summarize and extract key information from completed interviews
+- **Streamed AI interviews.** The agent runs on Claude Haiku 5.5 through the [Laravel AI SDK](https://github.com/laravel/ai) and streams its replies. It ends the interview with a tool call when the topics are covered or the turn limit is reached.
+- **Interview context.** Each interview can include background on the product or company. The agent and the summarizer then understand the names and terms that participants mention.
+- **Configurable topics.** Each topic has a question, a description and an approach. Enable or disable topics per interview.
+- **Multi-language.** Set the language the agent uses for each interview.
+- **Voice dictation.** Participants can dictate answers with the microphone. OpenAI transcribes the audio, and the text goes into the input so the participant can review it before sending.
+- **Summaries.** Completed and abandoned sessions get a summary and the answers grouped per topic.
+- **Cost tracking.** Each session records its token usage and cost, with prices per model in `config/agent.php`.
+- **Admin panel.** A Filament panel at `/admin` manages interviews and shows sessions, transcripts and results.
 
-## Getting Started
+## Stack
+
+Laravel 13, PHP 8.6, Filament 5, Inertia 3, Vue 3 with TypeScript, Pinia, Tailwind 4, Vite 8, Pest 5 and Vitest.
+
+## Getting started
 
 ### Prerequisites
-- PHP 8.2 or higher
+
+- PHP 8.6
 - Composer
-- Node.js and NPM
+- Node.js and npm
+- [just](https://github.com/casey/just)
+- An Anthropic API key for the interviews and an OpenAI API key for transcription
 
 ### Installation
-1. Clone this repository
-2. Install PHP dependencies:
-   ```bash
-   composer install
-   ```
-3. Install JavaScript dependencies:
-   ```bash
-   npm install
-   ```
-4. Copy `.env.example` to `.env` and configure your environment variables
-5. Generate application key:
-   ```bash
-   php artisan key:generate
-   ```
-6. Run database migrations:
-   ```bash
-   php artisan migrate
-   ```
-7. Build frontend assets:
-   ```bash
-   npm run build
-   ```
+
+```bash
+just setup
+```
+
+This command installs the dependencies, creates `.env`, generates the app key, runs the migrations, installs the git hooks and builds the frontend.
+
+Then set your keys in `.env`:
+
+```dotenv
+ANTHROPIC_API_KEY=
+OPENAI_API_KEY=
+```
+
+To create the local admin user (`admin@example.com` / `password`), run:
+
+```bash
+just artisan db:seed
+```
+
+### Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AGENT_PROVIDER` | `anthropic` | Provider for the interview agent |
+| `AGENT_MODEL` | `claude-haiku-5-5` | Model for the interview agent |
+| `AGENT_TRANSCRIPTION_PROVIDER` | `openai` | Provider for voice dictation |
+| `AGENT_TRANSCRIPTION_MODEL` | `gpt-transcribe` | Model for voice dictation |
+
+Token prices per model are in `config/agent.php`. A model without a price records its tokens at zero cost and logs a warning.
 
 ### Development
-To start the development server:
+
 ```bash
-composer run dev
+just dev
 ```
 
-### Testing
-Run tests with:
+This command runs the web server, the queue worker, the log viewer and Vite. It does not run the scheduler. The scheduler runs `interview:process-stale`, which closes and summarizes abandoned sessions. To run the scheduler locally, use `just artisan schedule:work`. Run `just` to list all recipes.
+
+### Quality checks
+
 ```bash
-composer run test
+just lint                  # apply Rector, Pint, ESLint and Prettier fixes
+just test tests/Feature    # run the given Pest tests
+just check                 # full gate: type coverage, all tests, lint and static analysis
 ```
 
-## Personal Note
+The git hooks lint the staged files on commit and run `just check` before every push.
 
-This project, Mia Agent, represents my second project created with significant AI agent assistance, though it includes manual edits and revisions. We are exploring new collaborative workflows with AI Agents, and while the project should function properly, it has not been fully reviewed.
+## License
+
+[AGPL-3.0](LICENSE)
