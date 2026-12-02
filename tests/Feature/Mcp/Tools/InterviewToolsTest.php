@@ -46,6 +46,23 @@ describe('list-interviews', function (): void {
     });
 });
 
+describe('list-interviews search', function (): void {
+    it('matches % _ and ! literally', function (string $search, string $expectedName): void {
+        foreach (['100% satisfied', '100 satisfied', 'user_id check', 'userXid check', 'Wow! survey', 'Wow survey'] as $name) {
+            Interview::factory()->create(['name' => $name, 'interview_type' => 'Survey', 'target_name' => 'Acme']);
+        }
+
+        mia()->tool(ListInterviews::class, ['search' => $search])
+            ->assertOk()
+            ->assertStructuredContentCount(1, 'interviews')
+            ->assertStructuredContentPath('interviews.0.name', $expectedName);
+    })->with([
+        ['0%', '100% satisfied'],
+        ['user_id', 'user_id check'],
+        ['Wow!', 'Wow! survey'],
+    ]);
+});
+
 describe('get-interview', function (): void {
     it('returns the full definition', function (): void {
         $interview = Interview::factory()->create(['target_additional_context' => 'Chefbot is the assistant.']);

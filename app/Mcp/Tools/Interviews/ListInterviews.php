@@ -52,10 +52,11 @@ final class ListInterviews extends Tool
         }
 
         if ($hasSearch) {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
             $query->where(fn (Builder $query): Builder => $query
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('interview_type', 'like', "%{$search}%")
-                ->orWhere('target_name', 'like', "%{$search}%"));
+                ->whereRaw("name like ? escape '!'", [$pattern])
+                ->orWhereRaw("interview_type like ? escape '!'", [$pattern])
+                ->orWhereRaw("target_name like ? escape '!'", [$pattern]));
         }
 
         $interviews = $query->get();
