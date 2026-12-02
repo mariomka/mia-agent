@@ -757,3 +757,37 @@ test('max turns calculation only considers enabled topics', function () {
             ->toContain('The maximum number of turns has been reached.');
     });
 });
+
+test('response schema is compatible with strict structured outputs', function () {
+    $interview = Interview::factory()->create();
+    $response = ['messages' => ['Hi'], 'finished' => false, 'result' => null];
+    $fake = Prism::fake([new StructuredResponse(
+        steps: collect([]),
+        text: json_encode($response),
+        structured: $response,
+        finishReason: FinishReason::Stop,
+        usage: new Usage(10, 20),
+        meta: new Meta('fake-1', 'fake-model'),
+    )]);
+
+    (new InterviewAgent)->chat(Str::uuid()->toString(), 'Hello', $interview);
+
+    $fake->assertRequest(function (array $requests) {
+        $assertEveryPropertyIsRequired = function (array $schema) use (&$assertEveryPropertyIsRequired): void {
+            $isObject = in_array('object', (array) ($schema['type'] ?? []), true);
+            if ($isObject) {
+                expect($schema['required'] ?? [])->toEqualCanonicalizing(array_keys($schema['properties']));
+                foreach ($schema['properties'] as $property) {
+                    $assertEveryPropertyIsRequired($property);
+                }
+            }
+
+            $hasItems = isset($schema['items']);
+            if ($hasItems) {
+                $assertEveryPropertyIsRequired($schema['items']);
+            }
+        };
+
+        $assertEveryPropertyIsRequired($requests[0]->schema()->toArray());
+    });
+});

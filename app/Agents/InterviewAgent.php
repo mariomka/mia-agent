@@ -62,16 +62,20 @@ class InterviewAgent
                         new StringSchema(
                             name: 'summary',
                             description: 'A concise summary of the interview',
+                            nullable: true,
                         ),
                         new ArraySchema(
                             name: 'topics',
                             description: 'Array of topic entries containing information collected during the interview',
-                            items: $topicSchema
+                            items: $topicSchema,
+                            nullable: true,
                         ),
                     ],
+                    requiredFields: ['summary', 'topics'],
+                    nullable: true,
                 ),
             ],
-            requiredFields: ['messages', 'finished']
+            requiredFields: ['messages', 'finished', 'result']
         );
 
         $messages = $this->loadPreviousMessages($sessionId);
