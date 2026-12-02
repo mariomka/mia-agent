@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "type": "project",
     "require": {
-        "php": "^8.5",
+        "php": "^8.6",
         "filament/filament": "^5.12",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^13.45",
