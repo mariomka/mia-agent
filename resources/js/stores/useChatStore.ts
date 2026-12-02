@@ -19,7 +19,9 @@ export const useChatStore = defineStore('chat', () => {
   const error = ref<string | null>(null)
   const streamingMessageId = ref<string | null>(null)
 
-  const isWaitingForReply = computed(() => isLoading.value && streamingMessageId.value === null)
+  const isWaitingForReply = computed(
+    () => isLoading.value && streamingMessageId.value === null && !isInterviewEnded.value,
+  )
 
   let messageSequence = 0
 

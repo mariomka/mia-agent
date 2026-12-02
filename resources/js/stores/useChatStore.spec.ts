@@ -92,6 +92,20 @@ describe('chat store', () => {
     expect(indicatorStates).toEqual([true, false])
   })
 
+  it('hides the typing indicator as soon as the interview finishes, before the stream closes', async () => {
+    const store = useChatStore()
+    let indicatorAfterFinished: boolean | undefined
+    vi.mocked(streamChat).mockImplementationOnce(async (_payload, onEvent) => {
+      onEvent({ type: 'message', text: 'Bye!' })
+      onEvent({ type: 'finished' })
+      indicatorAfterFinished = store.isWaitingForReply
+    })
+
+    await store.sendMessage('Done')
+
+    expect(indicatorAfterFinished).toBe(false)
+  })
+
   it('ends the interview on the finished event', async () => {
     streamEvents({ type: 'delta', text: 'Bye' }, { type: 'finished' })
     const store = useChatStore()
