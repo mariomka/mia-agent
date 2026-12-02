@@ -112,18 +112,21 @@ final class GetInterviewReport extends Tool
      */
     private function topics(Interview $interview, Collection $sessions): array
     {
-        /** @var array<string, list<array{session_id: string, messages: list<string>}>> $answersByKey */
-        $answersByKey = [];
+        /** @var array<string, array<string, array{session_id: string, messages: list<string>}>> $answersByKeyAndSession */
+        $answersByKeyAndSession = [];
 
         foreach ($sessions as $session) {
             foreach ($session->topics ?? [] as $topic) {
                 $hasAnswers = $topic['messages'] !== [];
 
                 if ($hasAnswers) {
-                    $answersByKey[$topic['key']][] = ['session_id' => $session->id, 'messages' => $topic['messages']];
+                    $previousMessages = $answersByKeyAndSession[$topic['key']][$session->id]['messages'] ?? [];
+                    $answersByKeyAndSession[$topic['key']][$session->id] = ['session_id' => $session->id, 'messages' => [...$previousMessages, ...$topic['messages']]];
                 }
             }
         }
+
+        $answersByKey = array_map(array_values(...), $answersByKeyAndSession);
 
         $defined = array_map(fn (array $topic): array => [
             'key' => $topic['key'],

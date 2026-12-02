@@ -67,6 +67,20 @@ it('aggregates counts, cost, topic answers and summaries across sessions', funct
         ]);
 });
 
+it('counts a session once and merges its answers when its summary repeats a topic', function (): void {
+    $interview = reportInterview();
+    $session = InterviewSession::factory()->for($interview)->create([
+        'topics' => [['key' => 'payment', 'messages' => ['By card']], ['key' => 'payment', 'messages' => ['Sometimes cash']]],
+    ]);
+
+    MiaServer::actingAs(User::factory()->create())->tool(GetInterviewReport::class, ['interview_id' => $interview->id])
+        ->assertOk()
+        ->assertStructuredContentPaths([
+            'topics.0.answered_sessions' => 1,
+            'topics.0.answers' => [['session_id' => $session->id, 'messages' => ['By card', 'Sometimes cash']]],
+        ]);
+});
+
 it('narrows the report to the sessions of a link and a date range', function (): void {
     $interview = reportInterview();
     InterviewSession::factory()->for($interview)->create(['metadata' => ['query_parameters' => ['campaign' => 'spring']], 'cost' => '1', 'created_at' => '2026-11-10 10:00:00']);
