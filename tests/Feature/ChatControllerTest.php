@@ -13,6 +13,7 @@ use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Prompts\AgentPrompt;
@@ -57,6 +58,17 @@ function chat(InterviewSession $session, ?string $chatInput = null): TestRespons
         'interviewId' => $session->interview_id,
         'chatInput' => $chatInput,
     ], fn (?string $value): bool => $value !== null));
+}
+
+/**
+ * @param  list<array<string, mixed>>  $events
+ */
+function anthropicStream(array $events): string
+{
+    return implode('', array_map(
+        fn (array $event): string => 'event: '.$event['type']."\ndata: ".json_encode($event, JSON_THROW_ON_ERROR)."\n\n",
+        $events,
+    ));
 }
 
 function endInterviewCall(): ToolCall
@@ -156,6 +168,39 @@ it('finishes the interview and lets the agent say goodbye after the end tool', f
     expect($session->status)->toBe(InterviewSessionStatus::completed)
         ->and($session->summary)->toBe('Uses it daily')
         ->and($session->topics)->toBe([['key' => 'usage', 'messages' => ['Daily']]]);
+});
+
+it('keeps the tools defined but disables tool use when Anthropic must write the closing message', function (): void {
+    config(['agent.provider' => 'anthropic', 'ai.providers.anthropic.key' => 'test-key', 'ai.providers.anthropic.url' => 'https://anthropic.test/v1']);
+    $toolOnlyStep = anthropicStream([
+        ['type' => 'message_start', 'message' => ['id' => 'msg_1', 'model' => 'claude-haiku-5-5', 'usage' => ['input_tokens' => 100, 'output_tokens' => 1]]],
+        ['type' => 'content_block_start', 'index' => 0, 'content_block' => ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => EndInterview::NAME, 'input' => []]],
+        ['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'input_json_delta', 'partial_json' => '{}']],
+        ['type' => 'content_block_stop', 'index' => 0],
+        ['type' => 'message_delta', 'delta' => ['stop_reason' => 'tool_use'], 'usage' => ['output_tokens' => 10]],
+        ['type' => 'message_stop'],
+    ]);
+    $closingStep = anthropicStream([
+        ['type' => 'message_start', 'message' => ['id' => 'msg_2', 'model' => 'claude-haiku-5-5', 'usage' => ['input_tokens' => 120, 'output_tokens' => 1]]],
+        ['type' => 'content_block_start', 'index' => 0, 'content_block' => ['type' => 'text', 'text' => '']],
+        ['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'text_delta', 'text' => 'Thanks for your time!']],
+        ['type' => 'content_block_stop', 'index' => 0],
+        ['type' => 'message_delta', 'delta' => ['stop_reason' => 'end_turn'], 'usage' => ['output_tokens' => 6]],
+        ['type' => 'message_stop'],
+    ]);
+    Http::preventStrayRequests();
+    Http::fake(['anthropic.test/*' => Http::sequence()->push($toolOnlyStep)->push($closingStep)]);
+    $session = sessionFor(Interview::factory()->create(), [
+        'messages' => [['type' => 'assistant', 'content' => 'Anything else?']],
+    ]);
+
+    $events = streamedEvents(chat($session, 'No, that is all'));
+
+    $closingRequest = Http::recorded()->values()[1][0]->data();
+    expect(textOf($events))->toBe('Thanks for your time!')
+        ->and(array_column($closingRequest['tools'], 'name'))->toBe([EndInterview::NAME])
+        ->and($closingRequest['tool_choice'])->toBe(['type' => 'none'])
+        ->and($session->refresh()->status)->toBe(InterviewSessionStatus::completed);
 });
 
 it('appends the custom goodbye message when the interview finishes', function (): void {

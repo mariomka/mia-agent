@@ -16,6 +16,7 @@ use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\Step;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Ai\Responses\Data\ToolCall;
+use Laravel\Ai\ToolChoice;
 
 pest()->use(RefreshDatabase::class);
 
@@ -93,14 +94,18 @@ function previousStep(string $text, bool $endsInterview): Step
 }
 
 /**
- * @return 'continued'|'continued without tools'|'stopped'
+ * @return 'continued'|'continued without tools'|'continued with tool use disabled'|'stopped'
  */
 function runMiddleware(Interview $interview, PendingStep $step): string
 {
     $middleware = new InterviewAgent($interview, [], false)->middleware()[0];
 
     $result = $middleware($step, fn (PendingStep $nextStep): StepResult => new StepResult(
-        new StepResponse($nextStep->tools === [] ? 'continued without tools' : 'continued', [], FinishReason::Stop, new TextUsage, new Meta),
+        new StepResponse(match (true) {
+            $nextStep->tools === [] => 'continued without tools',
+            $nextStep->options?->toolChoice?->mode === ToolChoice::none => 'continued with tool use disabled',
+            default => 'continued',
+        }, [], FinishReason::Stop, new TextUsage, new Meta),
     ));
 
     return $result->stopped() ? 'stopped' : $result->response()->text;
@@ -120,8 +125,8 @@ it('stops the run when a custom goodbye message will be sent', function (): void
     expect(runMiddleware($interview, stepAfter(previousStep('', true))))->toBe('stopped');
 });
 
-it('asks for a closing message without tools when the agent ended silently', function (): void {
-    expect(runMiddleware(Interview::factory()->make(), stepAfter(previousStep('', true))))->toBe('continued without tools');
+it('asks for a closing message with tool use disabled but tools still defined when the agent ended silently', function (): void {
+    expect(runMiddleware(Interview::factory()->make(), stepAfter(previousStep('', true))))->toBe('continued with tool use disabled');
 });
 
 it('gives the agent the interview context without HTML escaping', function (): void {

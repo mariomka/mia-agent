@@ -19,6 +19,7 @@ use Laravel\Ai\PendingStep;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Responses\Data\Step;
 use Laravel\Ai\Responses\Data\ToolCall;
+use Laravel\Ai\ToolChoice;
 
 use function view;
 
@@ -106,7 +107,8 @@ final class InterviewAgent implements Agent, Conversational, HasMiddleware, HasT
 
                 $hasClosingMessage = filled($this->interview->goodbye_message) || mb_trim($endingStep->text) !== '';
 
-                return $hasClosingMessage ? StepResult::stop() : $next($step->withoutTools(EndInterview::NAME));
+                // Anthropic rejects a history with tool_use blocks unless the request still defines the tools.
+                return $hasClosingMessage ? StepResult::stop() : $next($step->withToolChoice(ToolChoice::none));
             },
         ];
     }
