@@ -11,7 +11,11 @@ export interface ChatMessage {
 }
 
 export type ChatStreamEvent =
-  { type: 'message'; text: string } | { type: 'delta'; text: string } | { type: 'finished' } | { type: 'error' }
+  | { type: 'message'; text: string }
+  | { type: 'delta'; text: string }
+  | { type: 'done' }
+  | { type: 'finished' }
+  | { type: 'error' }
 
 export interface ChatErrorResponse {
   error?: string

@@ -4,6 +4,8 @@ const CHAT_URL = '/chat'
 const TRANSCRIPTION_URL = '/chat/transcription'
 const EVENT_SEPARATOR = '\n\n'
 const DATA_PREFIX = 'data: '
+const TERMINAL_EVENTS = new Set<ChatStreamEvent['type']>(['done', 'finished', 'error'])
+const INCOMPLETE_STREAM = 'The reply could not be completed.'
 
 export class ChatRequestError extends Error {
   constructor(
@@ -59,6 +61,12 @@ export async function streamChat(
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
+  let hasTerminalEvent = false
+
+  const handleEvent = (event: ChatStreamEvent) => {
+    hasTerminalEvent ||= TERMINAL_EVENTS.has(event.type)
+    onEvent(event)
+  }
 
   for (;;) {
     const { done, value } = await reader.read()
@@ -75,7 +83,7 @@ export async function streamChat(
       const event = parseEvent(rawEvent)
 
       if (event) {
-        onEvent(event)
+        handleEvent(event)
       }
 
       // The server keeps the connection open while it summarizes the interview; the turn is already over.
@@ -92,7 +100,12 @@ export async function streamChat(
   const trailingEvent = parseEvent(buffer)
 
   if (trailingEvent) {
-    onEvent(trailingEvent)
+    handleEvent(trailingEvent)
+  }
+
+  // A server failure after the reply streamed can cut the stream off without an error event.
+  if (!hasTerminalEvent) {
+    throw new ChatRequestError(INCOMPLETE_STREAM, false)
   }
 }
 

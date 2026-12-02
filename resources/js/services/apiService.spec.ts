@@ -32,7 +32,7 @@ describe('streamChat', () => {
 
   it('posts the payload with the XSRF token', async () => {
     document.cookie = 'XSRF-TOKEN=abc%3D'
-    const fetchMock = vi.fn().mockResolvedValue(streamResponse([]))
+    const fetchMock = vi.fn().mockResolvedValue(streamResponse(['data: {"type":"done"}\n\n']))
     vi.stubGlobal('fetch', fetchMock)
 
     await streamChat(payload, () => {})
@@ -72,9 +72,24 @@ describe('streamChat', () => {
   })
 
   it('joins events split across chunks', async () => {
-    const events = await collect(streamResponse(['data: {"type":"del', 'ta","text":"Hel', 'lo"}\n', '\n']))
+    const events = await collect(
+      streamResponse(['data: {"type":"del', 'ta","text":"Hel', 'lo"}\n', '\ndata: {"type":"done"}\n\n']),
+    )
 
-    expect(events).toEqual([{ type: 'delta', text: 'Hello' }])
+    expect(events).toEqual([{ type: 'delta', text: 'Hello' }, { type: 'done' }])
+  })
+
+  it('rejects a stream that ends without a done, finished or error event', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(streamResponse(['data: {"type":"delta","text":"Half a reply"}\n\n'])),
+    )
+    const events: ChatStreamEvent[] = []
+
+    const failure = streamChat(payload, event => events.push(event))
+
+    await expect(failure).rejects.toMatchObject({ message: 'The reply could not be completed.', finished: false })
+    expect(events).toEqual([{ type: 'delta', text: 'Half a reply' }])
   })
 
   it('emits a trailing event without separator', async () => {

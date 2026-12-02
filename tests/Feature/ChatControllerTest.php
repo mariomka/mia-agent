@@ -14,6 +14,7 @@ use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
@@ -93,6 +94,7 @@ it('streams the agent reply and stores the turn', function (): void {
     $response->assertOk()->assertHeader('Content-Type', 'text/event-stream; charset=utf-8');
     $events = streamedEvents($response);
     expect(textOf($events))->toBe('Thanks! How often do you use it?')
+        ->and(end($events))->toBe(['type' => 'done'])
         ->and(array_column($events, 'type'))->not->toContain('finished')
         ->and($session->refresh()->messages)->toBe([
             ['type' => 'assistant', 'content' => 'Hi, how do you use the app?'],
@@ -293,6 +295,21 @@ it('streams an error event and keeps the session untouched when the agent fails'
 
     expect(end($events))->toBe(['type' => 'error'])
         ->and($session->refresh()->messages)->toBe([['type' => 'assistant', 'content' => 'Hi']]);
+});
+
+it('ends the stream with an error event when storing the turn fails after the reply streamed', function (): void {
+    Exceptions::fake();
+    InterviewAgent::fake(['How often do you use it?']);
+    $session = sessionFor(Interview::factory()->create(), [
+        'messages' => [['type' => 'assistant', 'content' => 'Hi']],
+    ]);
+    InterviewSession::saving(fn (): never => throw new RuntimeException('disk I/O error'));
+
+    $events = streamedEvents(chat($session, 'Hello'));
+
+    expect(textOf($events))->toBe('How often do you use it?')
+        ->and(end($events))->toBe(['type' => 'error']);
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'disk I/O error');
 });
 
 it('validates the request', function (): void {

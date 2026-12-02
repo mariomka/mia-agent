@@ -17,11 +17,11 @@ use Throwable;
 use function Illuminate\Support\defer;
 
 /**
- * Runs one chat turn and yields the events the chat UI renders.
+ * Runs one chat turn and yields the events the chat UI renders. A successful turn ends with `done`, or `finished` when it ends the interview.
  *
  * @phpstan-import-type SessionMessage from InterviewSession
  *
- * @phpstan-type TurnEvent array{type: 'message'|'delta', text: string}|array{type: 'finished'|'error'}
+ * @phpstan-type TurnEvent array{type: 'message'|'delta', text: string}|array{type: 'done'|'finished'|'error'}
  */
 final readonly class InterviewTurn
 {
@@ -99,6 +99,8 @@ final readonly class InterviewTurn
 
         if (! $isFinished) {
             $session->appendMessages($newMessages);
+
+            yield ['type' => 'done'];
 
             return;
         }
