@@ -18,6 +18,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Mcp\Server\Testing\PendingTestResponse;
 
+use function Pest\Laravel\actingAs;
+
 pest()->use(RefreshDatabase::class);
 
 function mia(): PendingTestResponse
@@ -91,6 +93,17 @@ describe('create-interview', function (): void {
         expect(Interview::query()->count())->toBe(0);
     });
 
+    it('rejects topics sent as a keyed object instead of a list', function (): void {
+        mia()->tool(CreateInterview::class, [
+            'name' => 'Onboarding',
+            'interview_type' => 'User Interview',
+            'target_name' => 'Acme',
+            'topics' => ['intro' => ['question' => 'How did you find us?']],
+        ])->assertHasErrors(['The topics field must be a list.']);
+
+        expect(Interview::query()->count())->toBe(0);
+    });
+
     it('rejects topics that are all disabled', function (): void {
         mia()->tool(CreateInterview::class, [
             'name' => 'Checkout feedback',
@@ -140,6 +153,18 @@ describe('update-interview', function (): void {
         ])->assertHasErrors([InterviewRules::NO_ENABLED_TOPIC_MESSAGE]);
 
         expect($interview->refresh()->topics)->toBe($originalTopics);
+    });
+
+    it('rejects topics sent as a keyed object and keeps the interview viewable', function (): void {
+        $user = User::factory()->create();
+        $interview = Interview::factory()->create();
+
+        MiaServer::actingAs($user)->tool(UpdateInterview::class, [
+            'interview_id' => $interview->id,
+            'topics' => ['intro' => ['question' => 'How did you find us?']],
+        ])->assertHasErrors(['The topics field must be a list.']);
+
+        actingAs($user)->get(route('filament.admin.resources.interviews.view', $interview))->assertOk();
     });
 });
 

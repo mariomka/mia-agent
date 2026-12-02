@@ -36,7 +36,7 @@ final class InterviewRules
             'agent_name' => ['required', 'string', 'max:40'],
             'language' => ['required', 'string', 'max:40'],
             'status' => ['required', Rule::enum(InterviewStatus::class)],
-            'topics' => ['required', 'array', 'min:1', 'max:10', self::hasEnabledTopic()],
+            'topics' => ['required', 'list', 'min:1', 'max:10', self::hasEnabledTopic()],
             'topics.*' => ['array:key,question,description,approach,enabled'],
             'topics.*.key' => ['nullable', 'string', 'alpha_num', 'max:40', 'distinct'],
             'topics.*.question' => ['required', 'string', 'max:180'],
