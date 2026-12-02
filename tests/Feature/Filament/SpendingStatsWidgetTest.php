@@ -19,5 +19,15 @@ it('sums only the last 30 days of spend', function (): void {
     InterviewSession::factory()->create(['cost' => 7, 'created_at' => now()->subDays(40)]);
 
     Livewire::test(SpendingStatsWidget::class)
-        ->assertSeeInOrder(['Total Spend', '$12.00', 'Last 30 Days Spend', '$5.00']);
+        ->assertSeeInOrder(['Total Spend', '$12.0000', 'Last 30 Days Spend', '$5.0000']);
+});
+
+it('shows sub-cent spend instead of rounding it to zero', function (): void {
+    actingAs(User::factory()->create());
+
+    InterviewSession::factory()->create(['cost' => 0.0043, 'created_at' => now()->subDays(10)]);
+    InterviewSession::factory()->create(['cost' => 9, 'created_at' => now()->subDays(40)]);
+
+    Livewire::test(SpendingStatsWidget::class)
+        ->assertSeeInOrder(['Total Spend', '$9.0043', 'Last 30 Days Spend', '$0.0043']);
 });

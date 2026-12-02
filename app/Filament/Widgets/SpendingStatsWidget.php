@@ -8,6 +8,7 @@ use App\Models\InterviewSession;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Number;
 use Override;
 
 final class SpendingStatsWidget extends BaseWidget
@@ -23,9 +24,9 @@ final class SpendingStatsWidget extends BaseWidget
             ->sum('cost');
 
         return [
-            Stat::make('Total Spend', '$'.number_format((float) $totalSpend, 2)),
+            Stat::make('Total Spend', Number::currency((float) $totalSpend, 'USD', precision: 4)),
 
-            Stat::make('Last 30 Days Spend', '$'.number_format((float) $last30Days, 2)),
+            Stat::make('Last 30 Days Spend', Number::currency((float) $last30Days, 'USD', precision: 4)),
         ];
     }
 }
