@@ -54,12 +54,12 @@ just artisan db:seed
 
 ### Configuration
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `AGENT_PROVIDER` | `anthropic` | Provider for the interview agent |
-| `AGENT_MODEL` | `claude-haiku-5-5` | Model for the interview agent |
-| `AGENT_TRANSCRIPTION_PROVIDER` | `openai` | Provider for voice dictation |
-| `AGENT_TRANSCRIPTION_MODEL` | `gpt-transcribe` | Model for voice dictation |
+| Variable                       | Default            | Purpose                          |
+| ------------------------------ | ------------------ | -------------------------------- |
+| `AGENT_PROVIDER`               | `anthropic`        | Provider for the interview agent |
+| `AGENT_MODEL`                  | `claude-haiku-5-5` | Model for the interview agent    |
+| `AGENT_TRANSCRIPTION_PROVIDER` | `openai`           | Provider for voice dictation     |
+| `AGENT_TRANSCRIPTION_MODEL`    | `gpt-transcribe`   | Model for voice dictation        |
 
 Token prices per model are in `config/agent.php`. A model without a price records its tokens at zero cost and logs a warning.
 
