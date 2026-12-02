@@ -18,6 +18,7 @@ use Laravel\Ai\Messages\Message;
 use Laravel\Ai\PendingStep;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Responses\Data\Step;
+use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\ToolChoice;
 
@@ -37,6 +38,11 @@ final class InterviewAgent implements Agent, Conversational, HasMiddleware, HasT
     public const string KICKOFF_PROMPT = '(The participant has opened the chat and is ready to start the interview.)';
 
     /**
+     * The usage of the steps that finished before the current one, so a run that fails midway can still be billed.
+     */
+    private ?TextUsage $completedStepsUsage = null;
+
+    /**
      * @param  list<SessionMessage>  $history
      */
     public function __construct(
@@ -44,6 +50,11 @@ final class InterviewAgent implements Agent, Conversational, HasMiddleware, HasT
         private readonly array $history,
         private readonly bool $turnsExhausted,
     ) {}
+
+    public function completedStepsUsage(): ?TextUsage
+    {
+        return $this->completedStepsUsage;
+    }
 
     public function instructions(): string
     {
@@ -85,7 +96,7 @@ final class InterviewAgent implements Agent, Conversational, HasMiddleware, HasT
     }
 
     /**
-     * Once the interview is ended, the run stops unless the participant still needs a closing message.
+     * Records the usage so far and, once the interview is ended, stops the run unless the participant still needs a closing message.
      *
      * @return list<Closure(PendingStep, Closure(PendingStep): StepResult): StepResult>
      */
@@ -93,6 +104,8 @@ final class InterviewAgent implements Agent, Conversational, HasMiddleware, HasT
     {
         return [
             function (PendingStep $step, Closure $next): StepResult {
+                $this->completedStepsUsage = $step->usage;
+
                 $endingStep = array_find(
                     $step->steps,
                     fn (Step $previousStep): bool => array_any(

@@ -203,6 +203,32 @@ it('keeps the tools defined but disables tool use when Anthropic must write the 
         ->and($session->refresh()->status)->toBe(InterviewSessionStatus::completed);
 });
 
+it('bills the steps that completed before the agent failed', function (): void {
+    config(['agent.provider' => 'anthropic', 'ai.providers.anthropic.key' => 'test-key', 'ai.providers.anthropic.url' => 'https://anthropic.test/v1']);
+    $toolOnlyStep = anthropicStream([
+        ['type' => 'message_start', 'message' => ['id' => 'msg_1', 'model' => 'claude-haiku-5-5', 'usage' => ['input_tokens' => 100, 'output_tokens' => 1]]],
+        ['type' => 'content_block_start', 'index' => 0, 'content_block' => ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => EndInterview::NAME, 'input' => []]],
+        ['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'input_json_delta', 'partial_json' => '{}']],
+        ['type' => 'content_block_stop', 'index' => 0],
+        ['type' => 'message_delta', 'delta' => ['stop_reason' => 'tool_use'], 'usage' => ['output_tokens' => 10]],
+        ['type' => 'message_stop'],
+    ]);
+    $overloaded = ['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']];
+    Http::preventStrayRequests();
+    Http::fake(['anthropic.test/*' => Http::sequence()->push($toolOnlyStep)->push($overloaded, 529)]);
+    $session = sessionFor(Interview::factory()->create(), [
+        'messages' => [['type' => 'assistant', 'content' => 'Anything else?']],
+    ]);
+
+    $events = streamedEvents(chat($session, 'No, that is all'));
+
+    $session->refresh();
+    expect(end($events))->toBe(['type' => 'error'])
+        ->and($session->input_tokens)->toBe(100)
+        ->and($session->output_tokens)->toBe(10)
+        ->and($session->messages)->toBe([['type' => 'assistant', 'content' => 'Anything else?']]);
+});
+
 it('appends the custom goodbye message when the interview finishes', function (): void {
     InterviewAgent::fake([endInterviewCall(), 'Written after the tool call']);
     $session = sessionFor(Interview::factory()->create(['goodbye_message' => 'Bye!']), [

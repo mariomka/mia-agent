@@ -62,6 +62,14 @@ final readonly class InterviewTurn
         } catch (Throwable $throwable) {
             report($throwable);
 
+            $completedStepsUsage = $agent->completedStepsUsage();
+            $hasBillableUsage = $completedStepsUsage instanceof TextUsage
+                && $completedStepsUsage->inputTokens + $completedStepsUsage->outputTokens > 0;
+
+            if ($hasBillableUsage) {
+                $session->addUsage($completedStepsUsage);
+            }
+
             yield ['type' => 'error'];
 
             return;
