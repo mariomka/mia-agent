@@ -1,4 +1,5 @@
 {
+    "$schema": "https://www.schemastore.org/package.json",
     "private": true,
     "type": "module",
     "scripts": {
@@ -7,23 +8,29 @@
         "test": "vitest run"
     },
     "devDependencies": {
-        "jsdom": "^26.1.0",
-        "vitest": "^3.1.1"
+        "@vue/test-utils": "^2.6.0",
+        "jsdom": "^31.0.1",
+        "vitest": "^5.1.2"
     },
     "dependencies": {
-        "@inertiajs/vue3": "^2.0.0-beta.3",
-        "@tailwindcss/vite": "^4.1.1",
-        "@vitejs/plugin-vue": "^5.2.1",
-        "@vue/test-utils": "^2.4.6",
-        "@vueuse/core": "^12.8.2",
-        "axios": "^1.8.4",
-        "laravel-vite-plugin": "^1.0",
-        "pinia": "^3.0.2",
-        "tailwindcss": "^4.1.1",
-        "uuid": "^11.1.0",
-        "vite": "^6.2.0",
-        "vue": "^3.5.13",
-        "vue-i18n": "^11.1.3",
-        "ziggy-js": "^2.4.2"
+        "@inertiajs/vue3": "^3.11.0",
+        "@tailwindcss/vite": "^4.3.5",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "axios": "^1.21.1",
+        "laravel-vite-plugin": "^3.2",
+        "pinia": "^4.1.0",
+        "tailwindcss": "^4.3.5",
+        "vite": "^8.4.1",
+        "vue": "^3.5.46",
+        "vue-i18n": "^11.4.24",
+        "ziggy-js": "^2.7.0"
+    },
+    "optionalDependencies": {
+        "@laravel/multiplex": "^0.4.1"
+    },
+    "overrides": {
+        "editorconfig": "^4.0.2",
+        "glob": "^14.0.6",
+        "minimatch": "^11.0.8"
     }
 }
