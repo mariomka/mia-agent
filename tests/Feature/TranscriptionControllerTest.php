@@ -81,8 +81,7 @@ it('keeps the audio cost when a concurrent chat turn adds its usage afterwards',
 
     transcribe($session, recording())->assertOk();
     $sessionLoadedByChatTurn->addUsage(new TextUsage(1_000, 1_000));
-    $sessionLoadedByChatTurn->appendMessage('user', 'Hi');
-    $sessionLoadedByChatTurn->save();
+    $sessionLoadedByChatTurn->appendMessages([['type' => 'user', 'content' => 'Hi']]);
 
     expect((float) $session->refresh()->cost)->toBe(0.008);
 });

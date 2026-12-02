@@ -9,6 +9,7 @@ use App\Agents\InterviewSummarizer;
 use App\Agents\Tools\EndInterview;
 use App\Enums\InterviewSessionStatus;
 use App\Enums\InterviewStatus;
+use App\Interviews\InterviewTurn;
 use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
@@ -100,6 +101,27 @@ it('streams the agent reply and stores the turn', function (): void {
         ])
         ->and($session->status)->toBe(InterviewSessionStatus::inProgress);
     InterviewAgent::assertPrompted('Every day');
+});
+
+it('keeps both turns when two chat requests for one session overlap', function (): void {
+    InterviewAgent::fake(['Reply to A', 'Reply to B']);
+    $session = sessionFor(Interview::factory()->create(), [
+        'messages' => [['type' => 'assistant', 'content' => 'Hi']],
+    ]);
+    $loadedByRequestA = InterviewSession::query()->findOrFail($session->id);
+    $loadedByRequestB = InterviewSession::query()->findOrFail($session->id);
+    $interviewTurn = resolve(InterviewTurn::class);
+
+    iterator_to_array($interviewTurn->stream($loadedByRequestA, 'Message A'), false);
+    iterator_to_array($interviewTurn->stream($loadedByRequestB, 'Message B'), false);
+
+    expect($session->refresh()->messages)->toBe([
+        ['type' => 'assistant', 'content' => 'Hi'],
+        ['type' => 'user', 'content' => 'Message A'],
+        ['type' => 'assistant', 'content' => 'Reply to A'],
+        ['type' => 'user', 'content' => 'Message B'],
+        ['type' => 'assistant', 'content' => 'Reply to B'],
+    ]);
 });
 
 it('starts the interview with the kickoff prompt without storing it', function (): void {

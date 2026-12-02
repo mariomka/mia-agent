@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Responses\Data\TranscriptionUsage;
 use Laravel\Ai\Responses\Data\Usage;
@@ -72,11 +73,29 @@ final class InterviewSession extends Model
     }
 
     /**
-     * @param  'user'|'assistant'  $type
+     * Appends to the stored messages under a row lock, so overlapping chat turns never drop each other's messages.
+     *
+     * @param  list<SessionMessage>  $messages
      */
-    public function appendMessage(string $type, string $content): void
+    public function appendMessages(array $messages, ?InterviewSessionStatus $status = null): void
     {
-        $this->messages = [...$this->messages, ['type' => $type, 'content' => $content]];
+        $hasChanges = $messages !== [] || $status instanceof InterviewSessionStatus;
+
+        if (! $hasChanges) {
+            return;
+        }
+
+        DB::transaction(function () use ($messages, $status): void {
+            $storedSession = self::query()->lockForUpdate()->findOrFail($this->id);
+            $storedSession->messages = [...$storedSession->messages, ...$messages];
+
+            if ($status instanceof InterviewSessionStatus) {
+                $storedSession->status = $status;
+            }
+
+            $storedSession->save();
+            $this->setRawAttributes($storedSession->getAttributes(), sync: true);
+        });
     }
 
     /**

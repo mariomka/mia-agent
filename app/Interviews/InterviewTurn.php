@@ -19,6 +19,8 @@ use function Illuminate\Support\defer;
 /**
  * Runs one chat turn and yields the events the chat UI renders.
  *
+ * @phpstan-import-type SessionMessage from InterviewSession
+ *
  * @phpstan-type TurnEvent array{type: 'message'|'delta', text: string}|array{type: 'finished'|'error'}
  */
 final readonly class InterviewTurn
@@ -36,8 +38,7 @@ final readonly class InterviewTurn
         $shouldSendWelcome = $history === [] && $welcomeMessage !== '';
 
         if ($shouldSendWelcome) {
-            $session->appendMessage('assistant', $welcomeMessage);
-            $session->save();
+            $session->appendMessages([['type' => 'assistant', 'content' => $welcomeMessage]]);
 
             yield ['type' => 'message', 'text' => $welcomeMessage];
         }
@@ -75,13 +76,16 @@ final readonly class InterviewTurn
             return;
         }
 
+        /** @var list<SessionMessage> $newMessages */
+        $newMessages = [];
+
         if ($hasUserInput) {
-            $session->appendMessage('user', $chatInput);
+            $newMessages[] = ['type' => 'user', 'content' => $chatInput];
         }
 
         $reply = mb_trim((string) $response->text);
         if ($reply !== '') {
-            $session->appendMessage('assistant', $reply);
+            $newMessages[] = ['type' => 'assistant', 'content' => $reply];
         }
 
         if ($response->usage instanceof TextUsage) {
@@ -94,7 +98,7 @@ final readonly class InterviewTurn
         $isFinished = $endedByAgent || $turnsExhausted;
 
         if (! $isFinished) {
-            $session->save();
+            $session->appendMessages($newMessages);
 
             return;
         }
@@ -103,11 +107,10 @@ final readonly class InterviewTurn
         $hasGoodbyeMessage = $goodbyeMessage !== '';
 
         if ($hasGoodbyeMessage) {
-            $session->appendMessage('assistant', $goodbyeMessage);
+            $newMessages[] = ['type' => 'assistant', 'content' => $goodbyeMessage];
         }
 
-        $session->status = InterviewSessionStatus::completed;
-        $session->save();
+        $session->appendMessages($newMessages, InterviewSessionStatus::completed);
 
         if ($hasGoodbyeMessage) {
             yield ['type' => 'message', 'text' => $goodbyeMessage];
