@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Interviews;
 
 use App\Enums\InterviewStatus;
+use App\Interviews\LiteralSearch;
 use App\Mcp\Presenters\InterviewPresenter;
 use App\Mcp\Tools\Number;
 use App\Models\Interview;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -52,11 +52,7 @@ final class ListInterviews extends Tool
         }
 
         if ($hasSearch) {
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
-            $query->where(fn (Builder $query): Builder => $query
-                ->whereRaw("name like ? escape '!'", [$pattern])
-                ->orWhereRaw("interview_type like ? escape '!'", [$pattern])
-                ->orWhereRaw("target_name like ? escape '!'", [$pattern]));
+            LiteralSearch::apply($query, ['name', 'interview_type', 'target_name'], $search);
         }
 
         $interviews = $query->get();

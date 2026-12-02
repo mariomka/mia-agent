@@ -38,6 +38,20 @@ it('filters interviews by partial interview type', function (): void {
         ->assertCanNotSeeTableRecords([$research]);
 });
 
+it('matches percent and underscore literally in the text filters', function (): void {
+    $underscored = Interview::factory()->create(['interview_type' => 'user_id survey']);
+    $lookalike = Interview::factory()->create(['interview_type' => 'userXid survey']);
+    $percent = Interview::factory()->create(['interview_type' => '100% feedback']);
+
+    Livewire::test(ListInterviews::class)
+        ->filterTable('interview_type', ['interview_type' => 'user_id'])
+        ->assertCanSeeTableRecords([$underscored])
+        ->assertCanNotSeeTableRecords([$lookalike, $percent])
+        ->filterTable('interview_type', ['interview_type' => '%'])
+        ->assertCanSeeTableRecords([$percent])
+        ->assertCanNotSeeTableRecords([$underscored, $lookalike]);
+});
+
 it('filters sessions by creation date range', function (): void {
     $old = InterviewSession::factory()->create(['created_at' => '2026-01-05 10:00:00']);
     $inRange = InterviewSession::factory()->create(['created_at' => '2026-02-10 10:00:00']);

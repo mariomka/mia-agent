@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Filters;
 
+use App\Interviews\LiteralSearch;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Filters\Filter;
 use Illuminate\Database\Eloquent\Builder;
 
 final class TextSearchFilter
 {
+    /**
+     * @param  literal-string  $column
+     */
     public static function make(string $column, string $label): Filter
     {
         return Filter::make($column)
@@ -22,7 +26,7 @@ final class TextSearchFilter
                 $search = $data[$column] ?? null;
                 $hasSearch = is_string($search) && $search !== '';
                 if ($hasSearch) {
-                    $query->where($column, 'like', "%{$search}%");
+                    LiteralSearch::apply($query, [$column], $search);
                 }
 
                 return $query;
