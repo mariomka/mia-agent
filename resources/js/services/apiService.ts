@@ -1,6 +1,7 @@
 import type { ChatErrorResponse, ChatStreamEvent } from '@/types/chat'
 
 const CHAT_URL = '/chat'
+const TRANSCRIPTION_URL = '/chat/transcription'
 const EVENT_SEPARATOR = '\n\n'
 const DATA_PREFIX = 'data: '
 
@@ -44,7 +45,7 @@ export async function streamChat(
     method: 'POST',
     credentials: 'same-origin',
     headers: {
-      Accept: 'text/event-stream, application/json',
+      Accept: 'application/json, text/event-stream',
       'Content-Type': 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
       'X-XSRF-TOKEN': xsrfToken(),
@@ -84,4 +85,33 @@ export async function streamChat(
   if (trailingEvent) {
     onEvent(trailingEvent)
   }
+}
+
+export async function transcribeAudio(
+  payload: { sessionId: string; interviewId: string },
+  audio: Blob,
+): Promise<string> {
+  const body = new FormData()
+  body.append('sessionId', payload.sessionId)
+  body.append('interviewId', payload.interviewId)
+  body.append('audio', audio, 'recording')
+
+  const response = await fetch(TRANSCRIPTION_URL, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-XSRF-TOKEN': xsrfToken(),
+    },
+    body,
+  })
+
+  if (!response.ok) {
+    throw await errorFrom(response)
+  }
+
+  const { text } = (await response.json()) as { text: string }
+
+  return text
 }

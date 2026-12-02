@@ -6,6 +6,11 @@
     "interview_complete": "Entrevista completa",
     "message_failed_to_send": "Error al enviar el mensaje",
     "retry": "Reintentar",
-    "characters_remaining": "caracteres restantes"
+    "characters_remaining": "caracteres restantes",
+    "start_recording": "Dictar un mensaje",
+    "stop_recording": "Detener grabación",
+    "transcribing": "Transcribiendo audio",
+    "microphone_unavailable": "No se pudo acceder al micrófono.",
+    "transcription_failed": "No se pudo transcribir el audio. Inténtalo de nuevo."
   }
 }

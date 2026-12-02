@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { isAudioRecordingSupported, useAudioRecorder } from '@/composables/useAudioRecorder'
 
-const props = withDefaults(defineProps<{ isLoading?: boolean }>(), {
+const props = withDefaults(defineProps<{ isLoading?: boolean; transcribe?: (audio: Blob) => Promise<string> }>(), {
   isLoading: false,
+  transcribe: undefined,
 })
 
 const emit = defineEmits<{
@@ -49,6 +52,73 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 }
 
+const { t } = useI18n()
+const isTranscribing = ref(false)
+const voiceError = ref<string | null>(null)
+const canDictate = props.transcribe !== undefined && isAudioRecordingSupported()
+
+const insertTranscription = (text: string) => {
+  const hasDraft = messageText.value.trim() !== ''
+  const separator = hasDraft ? ' ' : ''
+
+  messageText.value = `${messageText.value.trimEnd()}${separator}${text}`.slice(0, MAX_CHARS)
+  nextTick(resizeTextarea)
+  textareaRef.value?.focus()
+}
+
+const handleRecorded = async (audio: Blob) => {
+  if (!props.transcribe) {
+    return
+  }
+
+  isTranscribing.value = true
+
+  try {
+    insertTranscription(await props.transcribe(audio))
+  } catch {
+    voiceError.value = t('chat.transcription_failed')
+  } finally {
+    isTranscribing.value = false
+  }
+}
+
+const recorder = useAudioRecorder(handleRecorded)
+
+const toggleRecording = async () => {
+  if (recorder.isRecording.value) {
+    recorder.stop()
+
+    return
+  }
+
+  voiceError.value = null
+
+  try {
+    await recorder.start()
+  } catch {
+    voiceError.value = t('chat.microphone_unavailable')
+  }
+}
+
+const microphoneLabel = computed(() => {
+  if (isTranscribing.value) {
+    return t('chat.transcribing')
+  }
+
+  return recorder.isRecording.value ? t('chat.stop_recording') : t('chat.start_recording')
+})
+
+const microphoneButtonClass = computed(() => {
+  const baseClasses =
+    'p-3 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-wait transition-all duration-200 ease-in-out shrink-0'
+
+  if (recorder.isRecording.value) {
+    return `${baseClasses} text-white bg-red-500 hover:bg-red-600 animate-pulse`
+  }
+
+  return `${baseClasses} text-indigo-600 hover:bg-indigo-100`
+})
+
 const remainingChars = computed(() => MAX_CHARS - messageText.value.length)
 const isNearLimit = computed(() => remainingChars.value <= COUNTER_THRESHOLD)
 const charCounterClass = computed(() => (remainingChars.value <= 100 ? 'text-red-500' : 'text-amber-500'))
@@ -87,7 +157,7 @@ const sendButtonClass = computed(() => {
     <div class="mx-auto flex max-w-[800px] flex-col px-4 py-3 sm:px-6">
       <!-- Input area with glass effect -->
       <div
-        class="flex items-center space-x-2 rounded-2xl border border-indigo-100/50 bg-white/70 px-4 py-2 shadow-xs backdrop-blur-sm transition-all duration-300 ease-in-out"
+        class="flex items-end space-x-2 rounded-2xl border border-indigo-100/50 bg-white/70 px-4 py-2 shadow-xs backdrop-blur-sm transition-all duration-300 ease-in-out"
         :class="{ 'border-indigo-300/70 shadow-md ring-1 ring-indigo-300/30': isFocused }"
       >
         <textarea
@@ -107,6 +177,41 @@ const sendButtonClass = computed(() => {
         ></textarea>
 
         <button
+          v-if="canDictate"
+          type="button"
+          data-testid="microphone-button"
+          @click="toggleRecording"
+          :disabled="isTranscribing"
+          :class="microphoneButtonClass"
+          :aria-label="microphoneLabel"
+          :title="microphoneLabel"
+        >
+          <svg v-if="isTranscribing" class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z" />
+          </svg>
+          <svg v-else-if="recorder.isRecording.value" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+          <svg
+            v-else
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+            class="h-5 w-5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"
+            />
+          </svg>
+        </button>
+
+        <button
+          data-testid="send-button"
           @click="sendMessage"
           :disabled="!messageText.trim() || props.isLoading"
           :class="sendButtonClass"
@@ -128,6 +233,10 @@ const sendButtonClass = computed(() => {
           </svg>
         </button>
       </div>
+
+      <p v-if="voiceError" data-testid="voice-error" class="mt-1 px-2 text-xs text-red-500">
+        {{ voiceError }}
+      </p>
 
       <div v-if="isNearLimit" class="mt-1 flex items-center justify-between px-2">
         <div data-testid="char-counter" :class="['text-xs transition-all', charCounterClass]">

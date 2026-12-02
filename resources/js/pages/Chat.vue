@@ -128,7 +128,12 @@ watch(
       </div>
     </div>
 
-    <ChatInput v-if="!isInterviewEnded" @send-message="handleSendMessage" :is-loading="isLoading" />
+    <ChatInput
+      v-if="!isInterviewEnded"
+      @send-message="handleSendMessage"
+      :is-loading="isLoading"
+      :transcribe="store.transcribe"
+    />
   </div>
 </template>
 

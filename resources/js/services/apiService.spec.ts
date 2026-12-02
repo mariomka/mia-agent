@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ChatStreamEvent } from '@/types/chat'
-import { ChatRequestError, streamChat } from './apiService'
+import { ChatRequestError, streamChat, transcribeAudio } from './apiService'
 
 const payload = { sessionId: 'session-1', interviewId: 'interview-1', chatInput: 'Hello' }
 
@@ -84,5 +84,33 @@ describe('streamChat', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 500 })))
 
     await expect(streamChat(payload, () => {})).rejects.toMatchObject({ message: 'API Error: 500', finished: false })
+  })
+})
+
+describe('transcribeAudio', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uploads the recording and returns the text', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ text: 'Hello there' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const audio = new Blob(['voice'], { type: 'audio/webm' })
+
+    const text = await transcribeAudio({ sessionId: 'session-1', interviewId: 'interview-1' }, audio)
+
+    const body = fetchMock.mock.calls[0]?.[1]?.body as FormData
+    expect(text).toBe('Hello there')
+    expect(fetchMock).toHaveBeenCalledWith('/chat/transcription', expect.objectContaining({ method: 'POST' }))
+    expect(body.get('sessionId')).toBe('session-1')
+    expect(body.get('audio')).toBeInstanceOf(Blob)
+  })
+
+  it('throws a request error with the finished flag on failure responses', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error: 'Done', finished: true }, { status: 409 })))
+
+    await expect(
+      transcribeAudio({ sessionId: 'session-1', interviewId: 'interview-1' }, new Blob(['voice'])),
+    ).rejects.toEqual(new ChatRequestError('Done', true))
   })
 })

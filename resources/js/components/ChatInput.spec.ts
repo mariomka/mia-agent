@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { mountWithI18n } from '../testUtils/i18nTestHelper'
 import ChatInput from './ChatInput.vue'
 
@@ -130,5 +131,88 @@ describe('ChatInput.vue', () => {
 
     await textarea.setValue('a'.repeat(4600))
     expect(wrapper.find('[data-testid="char-counter"]').text()).toContain('400')
+  })
+})
+
+class FakeMediaRecorder {
+  static isTypeSupported = (type: string) => type === 'audio/webm;codecs=opus'
+  state: RecordingState = 'inactive'
+  ondataavailable: ((event: { data: Blob }) => void) | null = null
+  onstop: (() => void) | null = null
+
+  start() {
+    this.state = 'recording'
+  }
+
+  stop() {
+    this.state = 'inactive'
+    this.ondataavailable?.({ data: new Blob(['voice'], { type: 'audio/webm' }) })
+    this.onstop?.()
+  }
+}
+
+describe('ChatInput.vue dictation', () => {
+  const stopTrack = vi.fn()
+
+  function stubMicrophone(getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: stopTrack }] })) {
+    vi.stubGlobal('MediaRecorder', FakeMediaRecorder)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('hides the microphone when the browser cannot record', () => {
+    const wrapper = mountWithI18n(ChatInput, { props: { transcribe: vi.fn() } })
+
+    expect(wrapper.find('[data-testid="microphone-button"]').exists()).toBe(false)
+  })
+
+  it('appends the transcription to the draft without sending it', async () => {
+    stubMicrophone()
+    const transcribe = vi.fn().mockResolvedValue('every day')
+    const wrapper = mountWithI18n(ChatInput, { props: { transcribe } })
+    const textarea = wrapper.find<HTMLTextAreaElement>('textarea')
+    const microphone = wrapper.find('[data-testid="microphone-button"]')
+    await textarea.setValue('I use it')
+
+    await microphone.trigger('click')
+    await flushPromises()
+    expect(microphone.attributes('aria-label')).toBe('Stop recording')
+
+    await microphone.trigger('click')
+    await flushPromises()
+
+    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob))
+    expect(textarea.element.value).toBe('I use it every day')
+    expect(wrapper.emitted('sendMessage')).toBeUndefined()
+    expect(stopTrack).toHaveBeenCalled()
+  })
+
+  it('shows an error when the microphone is not available', async () => {
+    stubMicrophone(vi.fn().mockRejectedValue(new Error('Permission denied')))
+    const wrapper = mountWithI18n(ChatInput, { props: { transcribe: vi.fn() } })
+
+    await wrapper.find('[data-testid="microphone-button"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="voice-error"]').text()).toBe('Could not access the microphone.')
+  })
+
+  it('keeps the draft and shows an error when the transcription fails', async () => {
+    stubMicrophone()
+    const wrapper = mountWithI18n(ChatInput, { props: { transcribe: vi.fn().mockRejectedValue(new Error('502')) } })
+    const textarea = wrapper.find<HTMLTextAreaElement>('textarea')
+    const microphone = wrapper.find('[data-testid="microphone-button"]')
+    await textarea.setValue('Draft')
+
+    await microphone.trigger('click')
+    await flushPromises()
+    await microphone.trigger('click')
+    await flushPromises()
+
+    expect(textarea.element.value).toBe('Draft')
+    expect(wrapper.find('[data-testid="voice-error"]').text()).toBe('The audio could not be transcribed. Try again.')
   })
 })

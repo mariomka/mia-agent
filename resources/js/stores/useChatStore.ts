@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/vue3'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { ChatRequestError, streamChat } from '@/services/apiService'
+import { ChatRequestError, streamChat, transcribeAudio } from '@/services/apiService'
 import type { ChatMessage, ChatPageProps, ChatStreamEvent } from '@/types/chat'
 
 type MessagePatch = Partial<Omit<ChatMessage, 'id'>>
@@ -164,6 +164,22 @@ export const useChatStore = defineStore('chat', () => {
     await runTurn(messageId, messageToRetry.text)
   }
 
+  async function transcribe(audio: Blob): Promise<string> {
+    if (!sessionId.value || !interviewId.value) {
+      return ''
+    }
+
+    try {
+      return await transcribeAudio({ sessionId: sessionId.value, interviewId: interviewId.value }, audio)
+    } catch (err) {
+      if (err instanceof ChatRequestError && err.finished) {
+        isInterviewEnded.value = true
+      }
+
+      throw err
+    }
+  }
+
   return {
     sessionId,
     interviewId,
@@ -175,5 +191,6 @@ export const useChatStore = defineStore('chat', () => {
     initializeSession,
     sendMessage,
     retryFailedMessage,
+    transcribe,
   }
 })
