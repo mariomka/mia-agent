@@ -1,154 +1,88 @@
-import axios from 'axios'
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import { sendChatMessage, initializeChat } from './apiService'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ChatStreamEvent } from '@/types/chat'
+import { ChatRequestError, streamChat } from './apiService'
 
-// Mock axios
-vi.mock('axios')
+const payload = { sessionId: 'session-1', interviewId: 'interview-1', chatInput: 'Hello' }
 
-describe('API Service - sendChatMessage', () => {
-  const mockSessionId = 'test-session-id'
-  const mockChatInput = 'Hello, AI!'
-  const mockInterviewId = 'test-interview-id'
-  const CHAT_URL = '/chat'
+function streamResponse(chunks: string[]): Response {
+  const encoder = new TextEncoder()
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      chunks.forEach(chunk => controller.enqueue(encoder.encode(chunk)))
+      controller.close()
+    },
+  })
 
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+}
+
+async function collect(response: Response): Promise<ChatStreamEvent[]> {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
+  const events: ChatStreamEvent[] = []
+  await streamChat(payload, event => events.push(event))
+
+  return events
+}
+
+describe('streamChat', () => {
   afterEach(() => {
-    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
   })
 
-  it('should send a message successfully and return data', async () => {
-    const mockResponseData = {
-      output: {
-        message: 'Hello, User!',
-        final_output: null,
-      },
-    }
-    vi.mocked(axios.post).mockResolvedValue({ data: mockResponseData })
+  it('posts the payload with the XSRF token', async () => {
+    document.cookie = 'XSRF-TOKEN=abc%3D'
+    const fetchMock = vi.fn().mockResolvedValue(streamResponse([]))
+    vi.stubGlobal('fetch', fetchMock)
 
-    const result = await sendChatMessage(mockSessionId, mockChatInput, mockInterviewId)
+    await streamChat(payload, () => {})
 
-    expect(axios.post).toHaveBeenCalledTimes(1)
-    expect(axios.post).toHaveBeenCalledWith(CHAT_URL, {
-      sessionId: mockSessionId,
-      chatInput: mockChatInput,
-      interviewId: mockInterviewId,
-    })
-    expect(result).toEqual(mockResponseData)
-  })
-
-  it('should throw an error if session ID is missing', async () => {
-    await expect(sendChatMessage(null, mockChatInput, mockInterviewId)).rejects.toThrow(
-      'Session ID and interview ID are required.',
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/chat',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify(payload),
+        headers: expect.objectContaining({ 'X-XSRF-TOKEN': 'abc=' }),
+      }),
     )
-    expect(axios.post).not.toHaveBeenCalled()
   })
 
-  it('should accept empty chat input as valid', async () => {
-    const mockResponseData = {
-      output: {
-        message: 'Hello, User!',
-        final_output: null,
-      },
-    }
-    vi.mocked(axios.post).mockResolvedValue({ data: mockResponseData })
-
-    // This should not throw an error
-    await sendChatMessage(mockSessionId, '', mockInterviewId)
-
-    expect(axios.post).toHaveBeenCalledTimes(1)
-    expect(axios.post).toHaveBeenCalledWith(CHAT_URL, {
-      sessionId: mockSessionId,
-      chatInput: '',
-      interviewId: mockInterviewId,
-    })
-  })
-
-  it('should throw an error if interview ID is missing', async () => {
-    await expect(sendChatMessage(mockSessionId, mockChatInput, null)).rejects.toThrow(
-      'Session ID and interview ID are required.',
+  it('emits each event in order', async () => {
+    const events = await collect(
+      streamResponse([
+        'data: {"type":"message","text":"Welcome"}\n\n',
+        'data: {"type":"delta","text":"Hi"}\n\ndata: {"type":"finished"}\n\n',
+      ]),
     )
-    expect(axios.post).not.toHaveBeenCalled()
+
+    expect(events).toEqual([{ type: 'message', text: 'Welcome' }, { type: 'delta', text: 'Hi' }, { type: 'finished' }])
   })
 
-  it('should throw an error if API call fails (network error)', async () => {
-    const networkError = Object.assign(new Error('Network Error'), { isAxiosError: true })
-    vi.mocked(axios.post).mockRejectedValue(networkError)
+  it('joins events split across chunks', async () => {
+    const events = await collect(streamResponse(['data: {"type":"del', 'ta","text":"Hel', 'lo"}\n', '\n']))
 
-    await expect(sendChatMessage(mockSessionId, mockChatInput, mockInterviewId)).rejects.toThrow(
-      'An unexpected error occurred while processing the API response.',
-    )
-    expect(axios.post).toHaveBeenCalledTimes(1)
+    expect(events).toEqual([{ type: 'delta', text: 'Hello' }])
   })
 
-  it('should throw an error if API returns non-2xx status', async () => {
-    const apiError = Object.assign(new Error('Request failed with status code 500'), {
-      isAxiosError: true,
-      response: { status: 500 },
-    })
-    vi.mocked(axios.post).mockRejectedValue(apiError)
+  it('emits a trailing event without separator', async () => {
+    const events = await collect(streamResponse(['data: {"type":"finished"}']))
 
-    await expect(sendChatMessage(mockSessionId, mockChatInput, mockInterviewId)).rejects.toThrow(
-      'An unexpected error occurred while processing the API response.',
-    )
-    expect(axios.post).toHaveBeenCalledTimes(1)
+    expect(events).toEqual([{ type: 'finished' }])
   })
 
-  it('should throw an error if API response structure is invalid', async () => {
-    const invalidResponseData = { message: 'Missing output field' }
-    vi.mocked(axios.post).mockResolvedValue({ data: invalidResponseData })
+  it('throws a request error with the finished flag on failure responses', async () => {
+    const response = Response.json({ error: 'Already completed', finished: true }, { status: 409 })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
 
-    await expect(sendChatMessage(mockSessionId, mockChatInput, mockInterviewId)).rejects.toThrow(
-      'Received invalid response structure from API.',
-    )
-    expect(axios.post).toHaveBeenCalledTimes(1)
+    const failure = streamChat(payload, () => {})
+
+    await expect(failure).rejects.toBeInstanceOf(ChatRequestError)
+    await expect(failure).rejects.toMatchObject({ message: 'Already completed', finished: true })
   })
 
-  it('should throw an error for non-axios errors during the request', async () => {
-    const genericError = new Error('Something unexpected happened')
-    vi.mocked(axios.post).mockRejectedValue(genericError) // Simulate non-Axios error
+  it('falls back to the status code when the error body is not JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 500 })))
 
-    await expect(sendChatMessage(mockSessionId, mockChatInput, mockInterviewId)).rejects.toThrow(
-      'An unexpected error occurred while processing the API response.',
-    )
-    expect(axios.post).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('API Service - initializeChat', () => {
-  const mockSessionId = 'test-session-id'
-  const mockInterviewId = 'test-interview-id'
-  const CHAT_URL = '/chat'
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  it('should initialize chat successfully and return data', async () => {
-    const mockResponseData = {
-      output: {
-        message: 'Welcome to the chat!',
-        final_output: null,
-      },
-    }
-    vi.mocked(axios.post).mockResolvedValue({ data: mockResponseData })
-
-    const result = await initializeChat(mockSessionId, mockInterviewId)
-
-    expect(axios.post).toHaveBeenCalledTimes(1)
-    expect(axios.post).toHaveBeenCalledWith(CHAT_URL, {
-      sessionId: mockSessionId,
-      interviewId: mockInterviewId,
-      // No chatInput provided for initialization
-    })
-    expect(result).toEqual(mockResponseData)
-  })
-
-  it('should throw an error if session ID is missing', async () => {
-    await expect(initializeChat(null, mockInterviewId)).rejects.toThrow('Session ID and interview ID are required.')
-    expect(axios.post).not.toHaveBeenCalled()
-  })
-
-  it('should throw an error if interview ID is missing', async () => {
-    await expect(initializeChat(mockSessionId, null)).rejects.toThrow('Session ID and interview ID are required.')
-    expect(axios.post).not.toHaveBeenCalled()
+    await expect(streamChat(payload, () => {})).rejects.toMatchObject({ message: 'API Error: 500', finished: false })
   })
 })

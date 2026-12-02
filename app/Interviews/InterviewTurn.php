@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Interviews;
+
+use App\Agents\InterviewAgent;
+use App\Agents\Tools\EndInterview;
+use App\Enums\InterviewSessionStatus;
+use App\Models\InterviewSession;
+use Generator;
+use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Ai\Streaming\Events\TextDelta;
+use Laravel\Ai\Streaming\Events\ToolCall;
+use Throwable;
+
+use function Illuminate\Support\defer;
+
+/**
+ * Runs one chat turn and yields the events the chat UI renders.
+ *
+ * @phpstan-type TurnEvent array{type: 'message'|'delta', text: string}|array{type: 'finished'|'error'}
+ */
+final readonly class InterviewTurn
+{
+    public function __construct(private SummarizeInterviewSession $summarizeInterviewSession) {}
+
+    /**
+     * @return Generator<int, TurnEvent>
+     */
+    public function stream(InterviewSession $session, string $chatInput): Generator
+    {
+        $interview = $session->interview;
+        $history = $session->messages;
+        $welcomeMessage = (string) $interview->welcome_message;
+        $shouldSendWelcome = $history === [] && $welcomeMessage !== '';
+
+        if ($shouldSendWelcome) {
+            $session->appendMessage('assistant', $welcomeMessage);
+            $session->save();
+
+            yield ['type' => 'message', 'text' => $welcomeMessage];
+        }
+
+        $hasUserInput = mb_trim($chatInput) !== '';
+        $userTurnCount = count(array_filter($history, fn (array $message): bool => $message['type'] === 'user'));
+        $turnsExhausted = $userTurnCount + 1 >= $interview->maxTurns();
+
+        $agent = new InterviewAgent($interview, $history, $turnsExhausted);
+        $response = $agent->stream(
+            $hasUserInput ? $chatInput : InterviewAgent::KICKOFF_PROMPT,
+            provider: config()->string('agent.provider'),
+            model: config()->string('agent.model'),
+        );
+
+        try {
+            foreach ($response as $event) {
+                if ($event instanceof TextDelta) {
+                    yield ['type' => 'delta', 'text' => $event->delta];
+                }
+            }
+        } catch (Throwable $throwable) {
+            report($throwable);
+
+            yield ['type' => 'error'];
+
+            return;
+        }
+
+        if ($hasUserInput) {
+            $session->appendMessage('user', $chatInput);
+        }
+
+        $reply = mb_trim((string) $response->text);
+        if ($reply !== '') {
+            $session->appendMessage('assistant', $reply);
+        }
+
+        if ($response->usage instanceof TextUsage) {
+            $session->addUsage($response->usage);
+        }
+
+        $endedByAgent = $response->events
+            ->whereInstanceOf(ToolCall::class)
+            ->contains(fn (ToolCall $event): bool => $event->toolCall->name === EndInterview::NAME);
+        $isFinished = $endedByAgent || $turnsExhausted;
+
+        if (! $isFinished) {
+            $session->save();
+
+            return;
+        }
+
+        $goodbyeMessage = (string) $interview->goodbye_message;
+        $hasGoodbyeMessage = $goodbyeMessage !== '';
+
+        if ($hasGoodbyeMessage) {
+            $session->appendMessage('assistant', $goodbyeMessage);
+        }
+
+        $session->status = InterviewSessionStatus::completed;
+        $session->save();
+
+        if ($hasGoodbyeMessage) {
+            yield ['type' => 'message', 'text' => $goodbyeMessage];
+        }
+
+        yield ['type' => 'finished'];
+
+        defer(fn () => $this->summarizeInterviewSession->handle($session));
+    }
+}

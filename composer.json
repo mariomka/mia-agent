@@ -5,9 +5,9 @@
         "php": "^8.6",
         "filament/filament": "^5.12",
         "inertiajs/inertia-laravel": "^3.8",
+        "laravel/ai": "^1.4",
         "laravel/framework": "^13.45",
         "laravel/tinker": "^3.2",
-        "prism-php/prism": "^0.103",
         "tightenco/ziggy": "^2.7"
     },
     "require-dev": {

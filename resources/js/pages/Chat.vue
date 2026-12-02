@@ -12,7 +12,7 @@ interface MessageGroup {
 }
 
 const store = useChatStore()
-const { messages, isLoading, isInterviewEnded } = storeToRefs(store)
+const { messages, isLoading, isWaitingForReply, isInterviewEnded } = storeToRefs(store)
 
 const chatMessagesContainer = ref<HTMLElement | null>(null)
 
@@ -26,7 +26,6 @@ const handleSendMessage = (messageText: string) => {
 }
 
 const handleRetryMessage = (messageId: string) => {
-  console.log('View received retry for message ID:', messageId)
   store.retryFailedMessage(messageId)
 }
 
@@ -39,10 +38,24 @@ const scrollToBottom = async () => {
   }
 }
 
+const PARAGRAPH_BREAK = /\n\s*\n/
+
+function toBubbles(message: ChatMessageData): ChatMessageData[] {
+  if (message.sender !== 'ai') {
+    return [message]
+  }
+
+  return message.text
+    .split(PARAGRAPH_BREAK)
+    .map(paragraph => paragraph.trim())
+    .filter(paragraph => paragraph !== '')
+    .map((paragraph, index) => ({ ...message, id: `${message.id}_${index}`, text: paragraph }))
+}
+
 const groupedMessages = computed(() => {
   const groups: MessageGroup[] = []
 
-  for (const message of messages.value) {
+  for (const message of messages.value.flatMap(toBubbles)) {
     const currentGroup = groups.at(-1)
 
     if (currentGroup?.sender === message.sender) {
@@ -100,7 +113,7 @@ watch(
             </div>
           </div>
 
-          <div v-if="isLoading" class="flex justify-start">
+          <div v-if="isWaitingForReply" class="flex justify-start">
             <div class="rounded-2xl border border-indigo-100/30 bg-white/80 px-4 py-3 shadow-xs backdrop-blur-sm">
               <div class="flex items-center space-x-2">
                 <div class="typing-indicator">

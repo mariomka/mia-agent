@@ -69,6 +69,19 @@ final class Interview extends Model
     }
 
     /**
+     * @return list<InterviewTopic>
+     */
+    public function enabledTopics(): array
+    {
+        return array_values(array_filter($this->topics ?? [], fn (array $topic): bool => $topic['enabled']));
+    }
+
+    public function maxTurns(): int
+    {
+        return count($this->enabledTopics()) * 5;
+    }
+
+    /**
      * The attributes that should be cast.
      *
      * @return array<string, string>

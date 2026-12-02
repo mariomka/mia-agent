@@ -5,342 +5,229 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Agents\InterviewAgent;
+use App\Agents\InterviewSummarizer;
+use App\Agents\Tools\EndInterview;
 use App\Enums\InterviewSessionStatus;
 use App\Enums\InterviewStatus;
 use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
-use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Laravel\Ai\Prompts\AgentPrompt;
+use Laravel\Ai\Responses\Data\Meta;
+use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Ai\Responses\Data\ToolCall;
+use Laravel\Ai\Responses\TextResponse;
+use RuntimeException;
 
 use function Pest\Laravel\postJson;
 
-pest()->use(RefreshDatabase::class, WithFaker::class);
+pest()->use(RefreshDatabase::class);
 
-it('sends messages with session id', function (): void {
-    $sessionId = Str::uuid()->toString();
-    $interview = Interview::factory()->create();
+/**
+ * @return list<array<string, mixed>>
+ */
+function streamedEvents(TestResponse $response): array
+{
+    $content = (string) $response->streamedContent();
+    preg_match_all('/^data: (.+)$/m', $content, $matches);
 
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldReceive('chat')
-            ->once()
-            ->andReturn([
-                'messages' => ['Test response'],
-                'finished' => false,
-            ]);
-    });
+    return array_map(fn (string $json): mixed => json_decode($json, true, flags: JSON_THROW_ON_ERROR), $matches[1]);
+}
 
-    $response = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'chatInput' => 'Test message',
-        'interviewId' => $interview->id,
-    ]);
+/**
+ * @param  list<array<string, mixed>>  $events
+ */
+function textOf(array $events): string
+{
+    return implode('', array_column(array_filter($events, fn (array $event): bool => $event['type'] === 'delta'), 'text'));
+}
 
-    $response->assertStatus(200)
-        ->assertJson([
-            'output' => [
-                'messages' => ['Test response'],
-                'finished' => false,
-            ],
-        ]);
+function sessionFor(Interview $interview, array $attributes = []): InterviewSession
+{
+    return InterviewSession::factory()->for($interview)->create($attributes);
+}
 
-    $responseData = $response->json();
-    expect($responseData['output'])->not->toHaveKey('result');
-});
-
-it('requires session id and interview id', function (): void {
-    $interview = Interview::factory()->create();
-
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldReceive('chat')->andReturn([
-            'messages' => ['Test response'],
-            'finished' => false,
-        ]);
-    });
-
-    // Missing sessionId
-    $response1 = $this->postJson('/chat', [
-        'chatInput' => 'Test message',
-        'interviewId' => $interview->id,
-    ]);
-    $response1->assertStatus(422);
-
-    // Missing chatInput is valid (initialization)
-    $response2 = $this->postJson('/chat', [
-        'sessionId' => Str::uuid()->toString(),
-        'interviewId' => $interview->id,
-    ]);
-    $response2->assertStatus(200);
-
-    // Missing interviewId
-    $response3 = $this->postJson('/chat', [
-        'sessionId' => Str::uuid()->toString(),
-        'chatInput' => 'Test message',
-    ]);
-    $response3->assertStatus(422);
-});
-
-it('can initialize chat with empty message', function (): void {
-    $sessionId = Str::uuid()->toString();
-    $interview = Interview::factory()->create();
-
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldReceive('chat')
-            ->once()
-            ->andReturn([
-                'messages' => ['Welcome message'],
-                'finished' => false,
-            ]);
-    });
-
-    $response = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'interviewId' => $interview->id,
-    ]);
-
-    $response->assertStatus(200)
-        ->assertJson([
-            'output' => [
-                'messages' => ['Welcome message'],
-                'finished' => false,
-            ],
-        ]);
-});
-
-it('rejects new messages for finished interviews', function (): void {
-    $interview = Interview::factory()->create();
-
-    $session = InterviewSession::query()->create([
-        'interview_id' => $interview->id,
-        'messages' => [
-            ['type' => 'user', 'content' => 'Hello'],
-            ['type' => 'assistant', 'content' => 'Thank you for completing this interview.'],
-        ],
-        'summary' => 'This is a summary',
-        'topics' => [['key' => 'topic1', 'messages' => ['Info 1']]],
-        'status' => InterviewSessionStatus::completed,
-    ]);
-
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldNotReceive('chat');
-    });
-
-    $response = postJson('/chat', [
+function chat(InterviewSession $session, ?string $chatInput = null): TestResponse
+{
+    return postJson('/chat', array_filter([
         'sessionId' => $session->id,
-        'interviewId' => $interview->id,
-        'chatInput' => 'One more question...',
-    ]);
+        'interviewId' => $session->interview_id,
+        'chatInput' => $chatInput,
+    ], fn (?string $value): bool => $value !== null));
+}
 
-    $response->assertStatus(400);
+function endInterviewCall(): ToolCall
+{
+    return new ToolCall('call_1', EndInterview::NAME, []);
+}
 
-    $response->assertJson([
-        'error' => 'This interview is already completed and cannot accept new messages.',
-        'finished' => true,
-    ]);
+beforeEach(function (): void {
+    $this->withoutDefer();
+    InterviewSummarizer::fake([['summary' => 'Summary', 'topics' => []]]);
 });
 
-it('filters out result data from response', function (): void {
-    $interview = Interview::factory()->create();
-    $sessionId = Str::uuid()->toString();
-
-    $summary = 'This is the interview summary.';
-    $topics = [
-        ['key' => 'topic1', 'messages' => ['Info 1', 'Info 2']],
-    ];
-
-    $this->mock(InterviewAgent::class, function ($mock) use ($summary, $topics): void {
-        $mock->shouldReceive('chat')
-            ->once()
-            ->andReturn([
-                'messages' => ['Thank you for your answers.'],
-                'finished' => true,
-                'result' => [
-                    'summary' => $summary,
-                    'topics' => $topics,
-                ],
-            ]);
-    });
-
-    $response = postJson('/chat', [
-        'sessionId' => $sessionId,
-        'interviewId' => $interview->id,
-        'chatInput' => 'My final answer',
+it('streams the agent reply and stores the turn', function (): void {
+    InterviewAgent::fake(['Thanks! How often do you use it?']);
+    $session = sessionFor(Interview::factory()->create(), [
+        'messages' => [['type' => 'assistant', 'content' => 'Hi, how do you use the app?']],
     ]);
 
-    $response->assertStatus(200);
+    $response = chat($session, 'Every day');
 
-    $response->assertJson([
-        'output' => [
-            'messages' => ['Thank you for your answers.'],
-            'finished' => true,
-        ],
-    ]);
-
-    $responseData = $response->json();
-    expect($responseData['output'])->not->toHaveKey('result');
+    $response->assertOk()->assertHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    $events = streamedEvents($response);
+    expect(textOf($events))->toBe('Thanks! How often do you use it?')
+        ->and(array_column($events, 'type'))->not->toContain('finished')
+        ->and($session->refresh()->messages)->toBe([
+            ['type' => 'assistant', 'content' => 'Hi, how do you use the app?'],
+            ['type' => 'user', 'content' => 'Every day'],
+            ['type' => 'assistant', 'content' => 'Thanks! How often do you use it?'],
+        ])
+        ->and($session->status)->toBe(InterviewSessionStatus::inProgress);
+    InterviewAgent::assertPrompted('Every day');
 });
 
-it('rejects initialization for finished interviews', function (): void {
-    $interview = Interview::factory()->create();
+it('starts the interview with the kickoff prompt without storing it', function (): void {
+    InterviewAgent::fake(['Hi, I am Mia.']);
+    $session = sessionFor(Interview::factory()->create());
 
-    $session = InterviewSession::query()->create([
-        'interview_id' => $interview->id,
-        'messages' => [
-            ['type' => 'user', 'content' => 'Hello'],
-            ['type' => 'assistant', 'content' => 'Thank you for completing this interview.'],
-        ],
-        'summary' => 'This is a summary',
-        'topics' => [['key' => 'topic1', 'messages' => ['Info 1']]],
-        'status' => InterviewSessionStatus::completed,
-    ]);
+    streamedEvents(chat($session));
 
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldNotReceive('chat');
-    });
-
-    $response = postJson('/chat', [
-        'sessionId' => $session->id,
-        'interviewId' => $interview->id,
-    ]);
-
-    $response->assertStatus(400);
-
-    $response->assertJson([
-        'error' => 'This interview is already completed and cannot accept new messages.',
-        'finished' => true,
-    ]);
+    expect($session->refresh()->messages)->toBe([['type' => 'assistant', 'content' => 'Hi, I am Mia.']]);
+    InterviewAgent::assertPrompted(InterviewAgent::KICKOFF_PROMPT);
 });
 
-it('handles very long messages appropriately', function (): void {
-    $sessionId = Str::uuid()->toString();
-    $interview = Interview::factory()->create();
+it('sends the custom welcome message before the first agent reply', function (): void {
+    InterviewAgent::fake(['First question?']);
+    $session = sessionFor(Interview::factory()->create(['welcome_message' => 'Welcome!']));
 
-    // Message exactly 200 characters - should pass
-    $validMessage = str_repeat('a', 200);
+    $events = streamedEvents(chat($session));
 
-    // Message over 200 characters - should fail
-    $longMessage = str_repeat('b', 201);
-
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldReceive('chat')
-            ->once()
-            ->andReturn([
-                'messages' => ['Response to valid message'],
-                'finished' => false,
-            ]);
-    });
-
-    // Valid message (exactly 200 chars)
-    $validResponse = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'chatInput' => $validMessage,
-        'interviewId' => $interview->id,
-    ]);
-
-    $validResponse->assertStatus(200)
-        ->assertJson([
-            'output' => [
-                'messages' => ['Response to valid message'],
-                'finished' => false,
-            ],
+    expect($events[0])->toBe(['type' => 'message', 'text' => 'Welcome!'])
+        ->and($session->refresh()->messages)->toBe([
+            ['type' => 'assistant', 'content' => 'Welcome!'],
+            ['type' => 'assistant', 'content' => 'First question?'],
         ]);
-
-    // Too long message (over 200 chars)
-    $invalidResponse = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'chatInput' => $longMessage,
-        'interviewId' => $interview->id,
-    ]);
-
-    $invalidResponse->assertStatus(422);
-    $invalidResponse->assertJsonValidationErrors(['chatInput']);
-    $invalidResponse->assertJson([
-        'errors' => [
-            'chatInput' => [
-                'The chat input field must not be greater than 200 characters.',
-            ],
-        ],
-    ]);
 });
 
-it('gracefully handles agent exceptions', function (): void {
-    $sessionId = Str::uuid()->toString();
-    $interview = Interview::factory()->create();
+it('records token usage and cost', function (): void {
+    config(['agent.pricing.input' => 2.5, 'agent.pricing.output' => 10.0]);
+    InterviewAgent::fake([new TextResponse('Reply', new TextUsage(1_000, 500), new Meta)]);
+    $session = sessionFor(Interview::factory()->create(), ['input_tokens' => 100, 'output_tokens' => 50, 'cost' => 1]);
 
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldReceive('chat')
-            ->once()
-            ->andThrow(new Exception('Agent processing error'));
-    });
+    streamedEvents(chat($session, 'Hello'));
 
-    $response = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'chatInput' => 'Test message',
-        'interviewId' => $interview->id,
+    $session->refresh();
+    expect($session->input_tokens)->toBe(1_100)
+        ->and($session->output_tokens)->toBe(550)
+        ->and((float) $session->cost)->toBe(1.0075);
+});
+
+it('finishes the interview and lets the agent say goodbye after the end tool', function (): void {
+    InterviewAgent::fake([endInterviewCall(), 'Thanks for your time!']);
+    InterviewSummarizer::fake([['summary' => 'Uses it daily', 'topics' => [['key' => 'usage', 'messages' => ['Daily']]]]]);
+    $session = sessionFor(Interview::factory()->create(), [
+        'messages' => [['type' => 'assistant', 'content' => 'Anything else?']],
     ]);
 
-    $response->assertStatus(500);
+    $events = streamedEvents(chat($session, 'No'));
 
-    $responseData = $response->json();
-    expect($responseData)->toHaveKey('message')
-        ->and($responseData['message'])->toContain('Agent processing error');
+    expect(textOf($events))->toBe('Thanks for your time!')
+        ->and(array_column($events, 'type'))->toContain('finished');
+
+    $session->refresh();
+    expect($session->status)->toBe(InterviewSessionStatus::completed)
+        ->and($session->summary)->toBe('Uses it daily')
+        ->and($session->topics)->toBe([['key' => 'usage', 'messages' => ['Daily']]]);
+});
+
+it('appends the custom goodbye message when the interview finishes', function (): void {
+    InterviewAgent::fake([endInterviewCall(), 'Written after the tool call']);
+    $session = sessionFor(Interview::factory()->create(['goodbye_message' => 'Bye!']), [
+        'messages' => [['type' => 'assistant', 'content' => 'Anything else?']],
+    ]);
+
+    $events = streamedEvents(chat($session, 'No'));
+
+    expect(array_slice($events, -2))->toBe([
+        ['type' => 'message', 'text' => 'Bye!'],
+        ['type' => 'finished'],
+    ])
+        ->and($session->refresh()->messages)->toBe([
+            ['type' => 'assistant', 'content' => 'Anything else?'],
+            ['type' => 'user', 'content' => 'No'],
+            ['type' => 'assistant', 'content' => 'Bye!'],
+        ]);
+});
+
+it('finishes the interview when the turn limit is reached even without the end tool', function (): void {
+    InterviewAgent::fake(['Last words']);
+    $interview = Interview::factory()->create();
+    $userMessages = array_fill(0, $interview->maxTurns() - 1, ['type' => 'user', 'content' => 'Answer']);
+    $session = sessionFor($interview, ['messages' => [['type' => 'assistant', 'content' => 'Hi'], ...$userMessages]]);
+
+    $events = streamedEvents(chat($session, 'Final answer'));
+
+    expect(array_column($events, 'type'))->toContain('finished')
+        ->and($session->refresh()->status)->toBe(InterviewSessionStatus::completed);
+    InterviewAgent::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(), 'The maximum number of turns has been reached'));
+});
+
+it('streams an error event and keeps the session untouched when the agent fails', function (): void {
+    InterviewAgent::fake(fn (): never => throw new RuntimeException('Provider down'));
+    $session = sessionFor(Interview::factory()->create(), [
+        'messages' => [['type' => 'assistant', 'content' => 'Hi']],
+    ]);
+
+    $events = streamedEvents(chat($session, 'Hello'));
+
+    expect(end($events))->toBe(['type' => 'error'])
+        ->and($session->refresh()->messages)->toBe([['type' => 'assistant', 'content' => 'Hi']]);
+});
+
+it('validates the request', function (): void {
+    postJson('/chat', [])->assertUnprocessable()->assertJsonStructure(['errors' => ['sessionId', 'interviewId']]);
+
+    $session = sessionFor(Interview::factory()->create());
+    chat($session, str_repeat('a', 201))->assertUnprocessable()->assertJsonPath(
+        'errors.chatInput.0',
+        'The chat input field must not be greater than 200 characters.',
+    );
+});
+
+it('rejects messages for finished sessions', function (): void {
+    InterviewAgent::fake()->preventStrayPrompts();
+    $session = sessionFor(Interview::factory()->create(), ['status' => InterviewSessionStatus::completed]);
+
+    chat($session, 'Hello')->assertConflict()->assertJson(['finished' => true]);
+});
+
+it('returns 404 for sessions of another interview', function (): void {
+    $session = sessionFor(Interview::factory()->create());
+    $otherInterview = Interview::factory()->create();
+
+    postJson('/chat', ['sessionId' => $session->id, 'interviewId' => $otherInterview->id, 'chatInput' => 'Hi'])
+        ->assertNotFound();
 });
 
 it('returns 404 for draft interviews when user is not authenticated', function (): void {
-    $sessionId = Str::uuid()->toString();
-    $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Draft->value,
-    ]);
+    $session = sessionFor(Interview::factory()->create(['status' => InterviewStatus::Draft->value]));
 
-    $response = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'chatInput' => 'Test message',
-        'interviewId' => $interview->id,
-    ]);
-
-    $response->assertStatus(404);
+    chat($session, 'Hello')->assertNotFound();
 });
 
 it('allows access to draft interviews for authenticated users', function (): void {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+    InterviewAgent::fake(['Reply']);
+    $this->actingAs(User::factory()->create());
+    $session = sessionFor(Interview::factory()->create(['status' => InterviewStatus::Draft->value]));
 
-    $sessionId = Str::uuid()->toString();
-    $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Draft->value,
-    ]);
-
-    $this->mock(InterviewAgent::class, function ($mock): void {
-        $mock->shouldReceive('chat')
-            ->once()
-            ->andReturn([
-                'messages' => ['Test response'],
-                'finished' => false,
-            ]);
-    });
-
-    $response = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'chatInput' => 'Test message',
-        'interviewId' => $interview->id,
-    ]);
-
-    $response->assertStatus(200);
+    expect(textOf(streamedEvents(chat($session, 'Hello'))))->toBe('Reply');
 });
 
 it('returns 404 for completed interviews', function (): void {
-    $sessionId = Str::uuid()->toString();
-    $interview = Interview::factory()->create([
-        'status' => InterviewStatus::Completed->value,
-    ]);
+    $session = sessionFor(Interview::factory()->create(['status' => InterviewStatus::Completed->value]));
 
-    $response = $this->postJson('/chat', [
-        'sessionId' => $sessionId,
-        'chatInput' => 'Test message',
-        'interviewId' => $interview->id,
-    ]);
-
-    $response->assertStatus(404);
+    chat($session, 'Hello')->assertNotFound();
 });

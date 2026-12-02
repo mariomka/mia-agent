@@ -10,18 +10,8 @@ export interface ChatMessage {
   error?: string
 }
 
-export interface ChatOutput {
-  messages?: string[]
-  message?: string
-  finished?: boolean
-  final_output?: unknown
-}
-
-export interface ChatResponse {
-  output?: ChatOutput
-  error?: string
-  finished?: boolean
-}
+export type ChatStreamEvent =
+  { type: 'message'; text: string } | { type: 'delta'; text: string } | { type: 'finished' } | { type: 'error' }
 
 export interface ChatErrorResponse {
   error?: string

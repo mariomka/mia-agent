@@ -1,62 +1,87 @@
-import axios from 'axios'
-import type { ChatResponse } from '@/types/chat'
+import type { ChatErrorResponse, ChatStreamEvent } from '@/types/chat'
 
 const CHAT_URL = '/chat'
-const INVALID_RESPONSE_STRUCTURE = 'Received invalid response structure from API.'
+const EVENT_SEPARATOR = '\n\n'
+const DATA_PREFIX = 'data: '
 
-async function postChat(payload: {
-  sessionId: string
-  interviewId: string
-  chatInput?: string
-}): Promise<ChatResponse> {
-  try {
-    const response = await axios.post<ChatResponse | undefined>(CHAT_URL, payload)
-
-    if (!response.data || typeof response.data.output !== 'object') {
-      throw new Error(INVALID_RESPONSE_STRUCTURE)
-    }
-
-    if (response.data.output.messages && !Array.isArray(response.data.output.messages)) {
-      throw new Error('Received invalid messages format from API. Expected an array.')
-    }
-
-    return response.data
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      const statusText = error.response?.status || 'Network Error'
-
-      throw new Error(`API Error: ${statusText} - ${error.message}`)
-    }
-
-    const isInvalidStructureError = error instanceof Error && error.message === INVALID_RESPONSE_STRUCTURE
-
-    if (isInvalidStructureError) {
-      throw error
-    }
-
-    throw new Error('An unexpected error occurred while processing the API response.')
+export class ChatRequestError extends Error {
+  constructor(
+    message: string,
+    readonly finished: boolean,
+  ) {
+    super(message)
+    this.name = 'ChatRequestError'
   }
 }
 
-export async function sendChatMessage(
-  sessionId: string | null,
-  chatInput: string,
-  interviewId: string | null | undefined,
-): Promise<ChatResponse> {
-  if (!sessionId || !interviewId) {
-    throw new Error('Session ID and interview ID are required.')
-  }
+function xsrfToken(): string {
+  const cookie = document.cookie.split('; ').find(entry => entry.startsWith('XSRF-TOKEN='))
 
-  return postChat({ sessionId, chatInput, interviewId })
+  return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : ''
 }
 
-export async function initializeChat(
-  sessionId: string | null,
-  interviewId: string | null | undefined,
-): Promise<ChatResponse> {
-  if (!sessionId || !interviewId) {
-    throw new Error('Session ID and interview ID are required.')
+async function errorFrom(response: Response): Promise<ChatRequestError> {
+  const body = (await response.json().catch(() => ({}))) as ChatErrorResponse
+
+  return new ChatRequestError(body.error ?? `API Error: ${response.status}`, Boolean(body.finished))
+}
+
+function parseEvent(rawEvent: string): ChatStreamEvent | null {
+  const data = rawEvent
+    .split('\n')
+    .filter(line => line.startsWith(DATA_PREFIX))
+    .map(line => line.slice(DATA_PREFIX.length))
+    .join('\n')
+
+  return data ? (JSON.parse(data) as ChatStreamEvent) : null
+}
+
+export async function streamChat(
+  payload: { sessionId: string; interviewId: string; chatInput?: string },
+  onEvent: (event: ChatStreamEvent) => void,
+): Promise<void> {
+  const response = await fetch(CHAT_URL, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'text/event-stream, application/json',
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-XSRF-TOKEN': xsrfToken(),
+    },
+    body: JSON.stringify(payload),
+  })
+
+  if (!response.ok || !response.body) {
+    throw await errorFrom(response)
   }
 
-  return postChat({ sessionId, interviewId })
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+
+  for (;;) {
+    const { done, value } = await reader.read()
+
+    if (done) {
+      break
+    }
+
+    buffer += value
+    const rawEvents = buffer.split(EVENT_SEPARATOR)
+    buffer = rawEvents.pop() ?? ''
+
+    for (const rawEvent of rawEvents) {
+      const event = parseEvent(rawEvent)
+
+      if (event) {
+        onEvent(event)
+      }
+    }
+  }
+
+  const trailingEvent = parseEvent(buffer)
+
+  if (trailingEvent) {
+    onEvent(trailingEvent)
+  }
 }

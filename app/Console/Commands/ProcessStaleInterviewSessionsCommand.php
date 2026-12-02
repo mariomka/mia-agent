@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Agents\InterviewAgent;
 use App\Enums\InterviewSessionStatus;
+use App\Interviews\SummarizeInterviewSession;
 use App\Models\InterviewSession;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -19,7 +19,7 @@ final class ProcessStaleInterviewSessionsCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(InterviewAgent $interviewAgent): int
+    public function handle(SummarizeInterviewSession $summarizeInterviewSession): int
     {
         $twoHoursAgo = Date::now()->subHours(2);
 
@@ -30,7 +30,7 @@ final class ProcessStaleInterviewSessionsCommand extends Command
         $this->info("Found {$staleSessions->count()} stale interview sessions.");
 
         foreach ($staleSessions as $session) {
-            $this->processStaleSession($interviewAgent, $session);
+            $this->processStaleSession($summarizeInterviewSession, $session);
         }
 
         $this->info('Stale interview sessions processed successfully.');
@@ -41,14 +41,14 @@ final class ProcessStaleInterviewSessionsCommand extends Command
     /**
      * Process a stale interview session.
      */
-    private function processStaleSession(InterviewAgent $interviewAgent, InterviewSession $session): void
+    private function processStaleSession(SummarizeInterviewSession $summarizeInterviewSession, InterviewSession $session): void
     {
         $this->info("Processing stale session: {$session->id}");
 
         $hasUserMessages = $this->hasUserMessages($session);
 
         if ($hasUserMessages) {
-            $this->processSessionWithUserMessages($interviewAgent, $session);
+            $this->processSessionWithUserMessages($summarizeInterviewSession, $session);
         } else {
             $this->processSessionWithoutUserMessages($session);
         }
@@ -67,18 +67,11 @@ final class ProcessStaleInterviewSessionsCommand extends Command
     /**
      * Process a session that has user messages.
      */
-    private function processSessionWithUserMessages(InterviewAgent $interviewAgent, InterviewSession $session): void
+    private function processSessionWithUserMessages(SummarizeInterviewSession $summarizeInterviewSession, InterviewSession $session): void
     {
         $this->info("Session {$session->id} has user messages, processing as partially completed.");
 
-        $interview = $session->interview;
-        $output = $interviewAgent->chat($session->id, '', $interview, true);
-
-        $session->update([
-            'summary' => $output['summary'] ?? null,
-            'topics' => $output['topics'] ?? [],
-            'status' => InterviewSessionStatus::partiallyCompleted,
-        ]);
+        $summarizeInterviewSession->handle($session, InterviewSessionStatus::partiallyCompleted);
 
         $this->info("Session {$session->id} marked as partially completed.");
     }

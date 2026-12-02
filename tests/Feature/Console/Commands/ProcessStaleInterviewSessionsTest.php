@@ -2,29 +2,26 @@
 
 declare(strict_types=1);
 
-use App\Agents\InterviewAgent;
+use App\Agents\InterviewSummarizer;
 use App\Enums\InterviewSessionStatus;
 use App\Models\Interview;
 use App\Models\InterviewSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
+use Laravel\Ai\Prompts\AgentPrompt;
 
 pest()->use(RefreshDatabase::class);
 
 it('processes stale sessions with user messages correctly', function (): void {
-    // Mock the InterviewAgent class
-    $this->mock(InterviewAgent::class)
-        ->shouldReceive('chat')
-        ->once()
-        ->andReturn([
-            'summary' => 'Test summary',
-            'topics' => [
-                [
-                    'key' => 'test_topic',
-                    'messages' => ['Test message'],
-                ],
+    InterviewSummarizer::fake([[
+        'summary' => 'Test summary',
+        'topics' => [
+            [
+                'key' => 'test_topic',
+                'messages' => ['Test message'],
             ],
-        ]);
+        ],
+    ]]);
 
     // Create an interview
     $interview = Interview::factory()->create();
@@ -66,7 +63,9 @@ it('processes stale sessions with user messages correctly', function (): void {
             ],
         ]);
 
-    // Assert that the summary and topics were updated
+    InterviewSummarizer::assertPrompted(
+        fn (AgentPrompt $prompt): bool => $prompt->contains('Participant: I need information about your services.'),
+    );
 });
 
 it('processes stale sessions without user messages correctly', function (): void {

@@ -12,7 +12,7 @@ Mia Agent provides a minimalist chat interface for users to interact with an AI 
 
 ## Features
 
-- **AI-Powered Interviews**: Utilizes AI models through the Prism library to conduct natural-feeling interviews
+- **AI-Powered Interviews**: Streams interviews from AI models through the Laravel AI SDK
 - **Multi-language Support**: Configure interviews in different languages
 - **Topic-based Structure**: Organize interviews around configurable topics
 - **Session Management**: Track and store interview sessions with complete conversation history
