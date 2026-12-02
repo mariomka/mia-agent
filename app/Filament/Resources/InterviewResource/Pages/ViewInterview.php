@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\InterviewResource\Pages;
 
 use App\Enums\InterviewStatus;
 use App\Filament\Resources\InterviewResource;
-use App\Http\Controllers\InterviewController;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -21,94 +22,12 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\HtmlString;
+use Override;
 
-class ViewInterview extends ViewRecord
+final class ViewInterview extends ViewRecord
 {
+    #[Override]
     protected static string $resource = InterviewResource::class;
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            Action::make('generate_url')
-                ->label('Generate URL')
-                ->icon('heroicon-o-link')
-                ->color('gray')
-                ->slideOver()
-                ->modalWidth(Width::Large)
-                ->modalSubmitAction(false)
-                ->modalCancelAction(false)
-                ->schema([
-                    Placeholder::make('generated_url')
-                        ->label('Interview URL')
-                        ->key('generated_url')
-                        ->hintAction(
-                            Action::make('open_url')
-                                ->iconButton()
-                                ->icon('heroicon-o-arrow-top-right-on-square')
-                                ->tooltip('Open')
-                                ->color('gray')
-                                ->url(fn (Get $get) => $this->generateUrl($get('query_params') ?? []))
-                                ->openUrlInNewTab()
-                        )
-                        ->content(function (Get $get): HtmlString {
-                            $url = $this->generateUrl($get('query_params') ?? []);
-
-                            return new HtmlString(<<<HTML
-                                <div class="p-2 bg-gray-100 dark:bg-gray-800 rounded overflow-x-auto cursor-pointer">
-                                    <code class="text-xs break-all" x-on:click="navigator.clipboard.writeText('$url'); new FilamentNotification().title('URL copied to clipboard').duration(1500).send()">$url</code>
-                                </div>
-                            HTML
-                            );
-                        }),
-
-                    Repeater::make('query_params')
-                        ->label('Query Parameters')
-                        ->schema([
-                            TextInput::make('key')
-                                ->label('Parameter Name')
-                                ->required()
-                                ->live(true),
-                            TextInput::make('value')
-                                ->label('Parameter Value')
-                                ->live(true),
-                        ])
-                        ->collapsible()
-                        ->collapsed(false)
-                        ->addActionLabel('Add Parameter')
-                        ->defaultItems(0)
-                        ->afterStateUpdated(function (Get $get, Set $set) {
-                            $set('generated_url', $this->generateUrl($get('query_params')));
-                        })
-                        ->hintAction(
-                            Action::make('target_name_info')
-                                ->iconButton()
-                                ->icon('heroicon-o-information-circle')
-                                ->tooltip('Add custom query parameters to the interview URL.')
-                                ->color('gray')
-                        ),
-                ]),
-            Action::make('open_interview')
-                ->label('Open Interview')
-                ->icon('heroicon-o-arrow-top-right-on-square')
-                ->color('success')
-                ->url(fn () => InterviewController::generateUrl($this->record))
-                ->openUrlInNewTab(),
-            EditAction::make(),
-            DeleteAction::make(),
-        ];
-    }
-
-    private function generateUrl(?array $params): string
-    {
-        $queryParams = [];
-        foreach ($params as $param) {
-            if (! empty($param['key'])) {
-                $queryParams[$param['key']] = $param['value'] ?? '';
-            }
-        }
-
-        return InterviewController::generateUrl($this->record, $queryParams);
-    }
 
     public function infolist(Schema $schema): Schema
     {
@@ -147,7 +66,7 @@ class ViewInterview extends ViewRecord
                                     ->schema([
                                         TextEntry::make('topics_formatted')
                                             ->label('')
-                                            ->state(function ($record) {
+                                            ->state(function ($record): string {
                                                 if (! $record->topics || ! is_array($record->topics)) {
                                                     return '*No topics available*';
                                                 }
@@ -196,12 +115,10 @@ class ViewInterview extends ViewRecord
                                         TextEntry::make('status')
                                             ->label('Status')
                                             ->badge()
-                                            ->color(function (InterviewStatus $state): string {
-                                                return match ($state) {
-                                                    InterviewStatus::Draft => 'gray',
-                                                    InterviewStatus::Published => 'success',
-                                                    InterviewStatus::Completed => 'info',
-                                                };
+                                            ->color(fn (InterviewStatus $state): string => match ($state) {
+                                                InterviewStatus::Draft => 'gray',
+                                                InterviewStatus::Published => 'success',
+                                                InterviewStatus::Completed => 'info',
                                             }),
                                     ]),
 
@@ -213,9 +130,7 @@ class ViewInterview extends ViewRecord
 
                                         TextEntry::make('total_cost')
                                             ->label('Total Cost')
-                                            ->state(function ($record) {
-                                                return $record->sessions->sum('cost');
-                                            })
+                                            ->state(fn ($record) => $record->sessions->sum('cost'))
                                             ->money('USD'),
                                     ]),
 
@@ -232,5 +147,89 @@ class ViewInterview extends ViewRecord
                             ->columnSpan(1),
                     ]),
             ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('generate_url')
+                ->label('Generate URL')
+                ->icon('heroicon-o-link')
+                ->color('gray')
+                ->slideOver()
+                ->modalWidth(Width::Large)
+                ->modalSubmitAction(false)
+                ->modalCancelAction(false)
+                ->schema([
+                    Placeholder::make('generated_url')
+                        ->label('Interview URL')
+                        ->key('generated_url')
+                        ->hintAction(
+                            Action::make('open_url')
+                                ->iconButton()
+                                ->icon('heroicon-o-arrow-top-right-on-square')
+                                ->tooltip('Open')
+                                ->color('gray')
+                                ->url(fn (Get $get): string => $this->generateUrl($get('query_params') ?? []))
+                                ->openUrlInNewTab()
+                        )
+                        ->content(function (Get $get): HtmlString {
+                            $url = $this->generateUrl($get('query_params') ?? []);
+
+                            return new HtmlString(<<<HTML
+                                <div class="p-2 bg-gray-100 dark:bg-gray-800 rounded overflow-x-auto cursor-pointer">
+                                    <code class="text-xs break-all" x-on:click="navigator.clipboard.writeText('$url'); new FilamentNotification().title('URL copied to clipboard').duration(1500).send()">$url</code>
+                                </div>
+                            HTML
+                            );
+                        }),
+
+                    Repeater::make('query_params')
+                        ->label('Query Parameters')
+                        ->schema([
+                            TextInput::make('key')
+                                ->label('Parameter Name')
+                                ->required()
+                                ->live(true),
+                            TextInput::make('value')
+                                ->label('Parameter Value')
+                                ->live(true),
+                        ])
+                        ->collapsible()
+                        ->collapsed(false)
+                        ->addActionLabel('Add Parameter')
+                        ->defaultItems(0)
+                        ->afterStateUpdated(function (Get $get, Set $set): void {
+                            $set('generated_url', $this->generateUrl($get('query_params')));
+                        })
+                        ->hintAction(
+                            Action::make('target_name_info')
+                                ->iconButton()
+                                ->icon('heroicon-o-information-circle')
+                                ->tooltip('Add custom query parameters to the interview URL.')
+                                ->color('gray')
+                        ),
+                ]),
+            Action::make('open_interview')
+                ->label('Open Interview')
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->color('success')
+                ->url(fn (): string => $this->record->url())
+                ->openUrlInNewTab(),
+            EditAction::make(),
+            DeleteAction::make(),
+        ];
+    }
+
+    private function generateUrl(?array $params): string
+    {
+        $queryParams = [];
+        foreach ($params as $param) {
+            if (! empty($param['key'])) {
+                $queryParams[$param['key']] = $param['value'] ?? '';
+            }
+        }
+
+        return $this->record->url($queryParams);
     }
 }

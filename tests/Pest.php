@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Tests\TestCase;
 
 /*
@@ -13,8 +15,8 @@ use Tests\TestCase;
 |
 */
 
-uses(TestCase::class)->in('Feature');
-uses(TestCase::class)->in('Unit');
+pest()->extend(TestCase::class)->in('Feature');
+pest()->extend(TestCase::class)->in('Unit');
 
 /*
 |--------------------------------------------------------------------------
@@ -27,9 +29,7 @@ uses(TestCase::class)->in('Unit');
 |
 */
 
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
+expect()->extend('toBeOne', fn () => $this->toBe(1));
 
 /*
 |--------------------------------------------------------------------------
@@ -42,7 +42,7 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function something(): void
 {
     // ..
 }

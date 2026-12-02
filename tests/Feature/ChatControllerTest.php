@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Agents\InterviewAgent;
@@ -8,19 +10,20 @@ use App\Enums\InterviewStatus;
 use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
+use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\postJson;
 
-uses(RefreshDatabase::class, WithFaker::class);
+pest()->use(RefreshDatabase::class, WithFaker::class);
 
-it('sends messages with session id', function () {
+it('sends messages with session id', function (): void {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create();
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldReceive('chat')
             ->once()
             ->andReturn([
@@ -44,13 +47,13 @@ it('sends messages with session id', function () {
         ]);
 
     $responseData = $response->json();
-    $this->assertArrayNotHasKey('result', $responseData['output']);
+    expect($responseData['output'])->not->toHaveKey('result');
 });
 
-it('requires session id and interview id', function () {
+it('requires session id and interview id', function (): void {
     $interview = Interview::factory()->create();
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldReceive('chat')->andReturn([
             'messages' => ['Test response'],
             'finished' => false,
@@ -79,11 +82,11 @@ it('requires session id and interview id', function () {
     $response3->assertStatus(422);
 });
 
-it('can initialize chat with empty message', function () {
+it('can initialize chat with empty message', function (): void {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create();
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldReceive('chat')
             ->once()
             ->andReturn([
@@ -106,10 +109,10 @@ it('can initialize chat with empty message', function () {
         ]);
 });
 
-it('rejects new messages for finished interviews', function () {
+it('rejects new messages for finished interviews', function (): void {
     $interview = Interview::factory()->create();
 
-    $session = InterviewSession::create([
+    $session = InterviewSession::query()->create([
         'interview_id' => $interview->id,
         'messages' => [
             ['type' => 'user', 'content' => 'Hello'],
@@ -120,7 +123,7 @@ it('rejects new messages for finished interviews', function () {
         'status' => InterviewSessionStatus::completed,
     ]);
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldNotReceive('chat');
     });
 
@@ -138,7 +141,7 @@ it('rejects new messages for finished interviews', function () {
     ]);
 });
 
-it('filters out result data from response', function () {
+it('filters out result data from response', function (): void {
     $interview = Interview::factory()->create();
     $sessionId = Str::uuid()->toString();
 
@@ -147,7 +150,7 @@ it('filters out result data from response', function () {
         ['key' => 'topic1', 'messages' => ['Info 1', 'Info 2']],
     ];
 
-    $this->mock(InterviewAgent::class, function ($mock) use ($summary, $topics) {
+    $this->mock(InterviewAgent::class, function ($mock) use ($summary, $topics): void {
         $mock->shouldReceive('chat')
             ->once()
             ->andReturn([
@@ -179,10 +182,10 @@ it('filters out result data from response', function () {
     expect($responseData['output'])->not->toHaveKey('result');
 });
 
-it('rejects initialization for finished interviews', function () {
+it('rejects initialization for finished interviews', function (): void {
     $interview = Interview::factory()->create();
 
-    $session = InterviewSession::create([
+    $session = InterviewSession::query()->create([
         'interview_id' => $interview->id,
         'messages' => [
             ['type' => 'user', 'content' => 'Hello'],
@@ -193,7 +196,7 @@ it('rejects initialization for finished interviews', function () {
         'status' => InterviewSessionStatus::completed,
     ]);
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldNotReceive('chat');
     });
 
@@ -210,7 +213,7 @@ it('rejects initialization for finished interviews', function () {
     ]);
 });
 
-it('handles very long messages appropriately', function () {
+it('handles very long messages appropriately', function (): void {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create();
 
@@ -220,7 +223,7 @@ it('handles very long messages appropriately', function () {
     // Message over 200 characters - should fail
     $longMessage = str_repeat('b', 201);
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldReceive('chat')
             ->once()
             ->andReturn([
@@ -262,14 +265,14 @@ it('handles very long messages appropriately', function () {
     ]);
 });
 
-it('gracefully handles agent exceptions', function () {
+it('gracefully handles agent exceptions', function (): void {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create();
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldReceive('chat')
             ->once()
-            ->andThrow(new \Exception('Agent processing error'));
+            ->andThrow(new Exception('Agent processing error'));
     });
 
     $response = $this->postJson('/chat', [
@@ -281,11 +284,11 @@ it('gracefully handles agent exceptions', function () {
     $response->assertStatus(500);
 
     $responseData = $response->json();
-    expect($responseData)->toHaveKey('message');
-    expect($responseData['message'])->toContain('Agent processing error');
+    expect($responseData)->toHaveKey('message')
+        ->and($responseData['message'])->toContain('Agent processing error');
 });
 
-it('returns 404 for draft interviews when user is not authenticated', function () {
+it('returns 404 for draft interviews when user is not authenticated', function (): void {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create([
         'status' => InterviewStatus::Draft->value,
@@ -300,7 +303,7 @@ it('returns 404 for draft interviews when user is not authenticated', function (
     $response->assertStatus(404);
 });
 
-it('allows access to draft interviews for authenticated users', function () {
+it('allows access to draft interviews for authenticated users', function (): void {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -309,7 +312,7 @@ it('allows access to draft interviews for authenticated users', function () {
         'status' => InterviewStatus::Draft->value,
     ]);
 
-    $this->mock(InterviewAgent::class, function ($mock) {
+    $this->mock(InterviewAgent::class, function ($mock): void {
         $mock->shouldReceive('chat')
             ->once()
             ->andReturn([
@@ -327,7 +330,7 @@ it('allows access to draft interviews for authenticated users', function () {
     $response->assertStatus(200);
 });
 
-it('returns 404 for completed interviews', function () {
+it('returns 404 for completed interviews', function (): void {
     $sessionId = Str::uuid()->toString();
     $interview = Interview::factory()->create([
         'status' => InterviewStatus::Completed->value,

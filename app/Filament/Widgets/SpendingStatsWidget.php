@@ -1,21 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Widgets;
 
 use App\Models\InterviewSession;
-use Carbon\Carbon;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\Date;
+use Override;
 
-class SpendingStatsWidget extends BaseWidget
+final class SpendingStatsWidget extends BaseWidget
 {
+    #[Override]
     protected static ?int $sort = 2;
 
     protected function getStats(): array
     {
-        $totalSpend = InterviewSession::sum('cost');
+        $totalSpend = InterviewSession::query()->sum('cost');
 
-        $last30Days = InterviewSession::where('created_at', '>=', Carbon::now()->subDays())
+        $last30Days = InterviewSession::query()->where('created_at', '>=', Date::now()->subDays())
             ->sum('cost');
 
         return [

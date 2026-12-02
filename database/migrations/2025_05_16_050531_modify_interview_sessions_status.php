@@ -1,15 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\InterviewSessionStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('interview_sessions', function (Blueprint $table) {
+        Schema::table('interview_sessions', function (Blueprint $table): void {
             $table->string('status')->default(InterviewSessionStatus::inProgress->value)->after('metadata');
         });
 
@@ -18,7 +21,7 @@ return new class extends Migration
             InterviewSessionStatus::inProgress->value,
         ]);
 
-        Schema::table('interview_sessions', function (Blueprint $table) {
+        Schema::table('interview_sessions', function (Blueprint $table): void {
             $table->dropIndex(['finished']);
             $table->dropColumn('finished');
         });
@@ -26,7 +29,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('interview_sessions', function (Blueprint $table) {
+        Schema::table('interview_sessions', function (Blueprint $table): void {
             $table->boolean('finished')->default(false)->index()->after('metadata');
         });
 
@@ -38,7 +41,7 @@ return new class extends Migration
             InterviewSessionStatus::partiallyCompleted->value,
         ]);
 
-        Schema::table('interview_sessions', function (Blueprint $table) {
+        Schema::table('interview_sessions', function (Blueprint $table): void {
             $table->dropColumn('status');
         });
     }

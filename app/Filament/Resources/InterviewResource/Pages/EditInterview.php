@@ -1,15 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\InterviewResource\Pages;
 
 use App\Filament\Resources\InterviewResource;
-use App\Http\Controllers\InterviewController;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Override;
 
-class EditInterview extends EditRecord
+final class EditInterview extends EditRecord
 {
+    #[Override]
     protected static string $resource = InterviewResource::class;
 
     protected function getHeaderActions(): array
@@ -19,7 +22,7 @@ class EditInterview extends EditRecord
                 ->label('Open Interview')
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('success')
-                ->url(fn () => InterviewController::generateUrl($this->record))
+                ->url(fn (): string => $this->record->url())
                 ->openUrlInNewTab(),
             DeleteAction::make(),
         ];

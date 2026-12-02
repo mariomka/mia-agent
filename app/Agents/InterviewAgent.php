@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Agents;
 
 use App\Enums\InterviewSessionStatus;
@@ -15,7 +17,7 @@ use Prism\Prism\ValueObjects\Messages\UserMessage;
 
 use function view;
 
-class InterviewAgent
+final class InterviewAgent
 {
     public function chat(string $sessionId, string $message, Interview $interview, bool $isStaleSession = false): array
     {
@@ -79,7 +81,7 @@ class InterviewAgent
         );
 
         $messages = $this->loadPreviousMessages($sessionId);
-        $isFirstMessage = empty($messages);
+        $isFirstMessage = $messages === [];
 
         // Check if this is the first interaction and a welcome message is defined
         $hasCustomWelcomeMessage = ! empty($interview->welcome_message);
@@ -89,7 +91,7 @@ class InterviewAgent
         $turnCount = $this->calculateTurnCount($messages);
 
         // Filter out disabled topics
-        $enabledTopics = array_values(array_filter($interview->topics, fn ($topic) => $topic['enabled'] === true));
+        $enabledTopics = array_values(array_filter($interview->topics, fn (array $topic): bool => $topic['enabled'] === true));
 
         $maxTurns = count($enabledTopics) * 5;
 
@@ -103,7 +105,7 @@ class InterviewAgent
         }
 
         // Only add the user message to the history if it's not empty (initialization case)
-        if (strlen(trim($message)) > 0) {
+        if (mb_trim($message) !== '') {
             $messages[] = new UserMessage($message);
         }
 
@@ -162,7 +164,7 @@ class InterviewAgent
         if (! empty($output['messages'])) {
             // Filter out empty messages
             $filteredMessages = array_values(
-                array_filter($output['messages'], fn ($msg) => ! empty(trim($msg)))
+                array_filter($output['messages'], fn ($msg): bool => ! empty(mb_trim($msg)))
             );
 
             // Limit to maximum of 2 messages as per system prompt
@@ -205,7 +207,7 @@ class InterviewAgent
     private function calculateTurnCount(array $messages): int
     {
         return
-            count(array_filter($messages, fn ($message) => $message instanceof UserMessage))
+            count(array_filter($messages, fn ($message): bool => $message instanceof UserMessage))
             + 1; // the current turn
     }
 
@@ -230,7 +232,7 @@ class InterviewAgent
 
     private function loadPreviousMessages(string $sessionId): array
     {
-        $session = InterviewSession::where('id', $sessionId)->first();
+        $session = InterviewSession::query()->where('id', $sessionId)->first();
         $cachedMessages = $session ? $session->messages : [];
         $messages = [];
 
@@ -265,27 +267,24 @@ class InterviewAgent
         }
 
         // Get current session to accumulate token counts
-        $session = InterviewSession::where('id', $sessionId)->first();
+        $session = InterviewSession::query()->where('id', $sessionId)->first();
 
         $currentInputTokens = ($session ? $session->input_tokens : 0) + $inputTokens;
         $currentOutputTokens = ($session ? $session->output_tokens : 0) + $outputTokens;
         $currentCost = ($session ? $session->cost : 0) + $cost;
 
-        InterviewSession::updateOrCreate(
-            ['id' => $sessionId],
-            [
-                'interview_id' => $interview->id,
-                'messages' => $cachedMessages,
-                'input_tokens' => $currentInputTokens,
-                'output_tokens' => $currentOutputTokens,
-                'cost' => $currentCost,
-            ]
-        );
+        InterviewSession::query()->updateOrCreate(['id' => $sessionId], [
+            'interview_id' => $interview->id,
+            'messages' => $cachedMessages,
+            'input_tokens' => $currentInputTokens,
+            'output_tokens' => $currentOutputTokens,
+            'cost' => $currentCost,
+        ]);
     }
 
     private function finalizeSession(string $sessionId, ?string $summary, ?array $topics, Interview $interview): void
     {
-        InterviewSession::where('id', $sessionId)
+        InterviewSession::query()->where('id', $sessionId)
             ->where('interview_id', $interview->id)
             ->update([
                 'summary' => $summary,

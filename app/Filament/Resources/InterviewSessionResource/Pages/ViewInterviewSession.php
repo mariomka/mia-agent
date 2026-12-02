@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\InterviewSessionResource\Pages;
 
 use App\Enums\InterviewSessionStatus;
@@ -11,17 +13,12 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Override;
 
-class ViewInterviewSession extends ViewRecord
+final class ViewInterviewSession extends ViewRecord
 {
+    #[Override]
     protected static string $resource = InterviewSessionResource::class;
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            DeleteAction::make(),
-        ];
-    }
 
     public function infolist(Schema $schema): Schema
     {
@@ -45,7 +42,7 @@ class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('topics_markdown')
                                             ->label('')
-                                            ->state(function ($record) {
+                                            ->state(function ($record): string {
                                                 if (! $record->topics || ! is_array($record->topics)) {
                                                     return '*No topics data available*';
                                                 }
@@ -76,7 +73,7 @@ class ViewInterviewSession extends ViewRecord
 
                                                     if (isset($topic['messages']) && is_array($topic['messages'])) {
                                                         $markdown .= "**Messages**: \n\n";
-                                                        $markdown .= implode("\n\n", array_map(fn ($item) => (string) $item, $topic['messages']));
+                                                        $markdown .= implode("\n\n", array_map(fn ($item): string => (string) $item, $topic['messages']));
                                                         $markdown .= "\n\n";
                                                     }
                                                 }
@@ -91,14 +88,14 @@ class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('messages_markdown')
                                             ->label('')
-                                            ->state(function ($record) {
+                                            ->state(function ($record): string {
                                                 if (! $record->messages || ! is_array($record->messages)) {
                                                     return '*No messages available*';
                                                 }
 
                                                 $markdown = '';
 
-                                                foreach ($record->messages as $index => $message) {
+                                                foreach ($record->messages as $message) {
                                                     $type = is_array($message) && isset($message['type']) ? $message['type'] : 'unknown';
                                                     $content = is_array($message) && isset($message['content']) ? $message['content'] : json_encode($message);
 
@@ -109,7 +106,7 @@ class ViewInterviewSession extends ViewRecord
                                                     };
 
                                                     $markdown .= '**'.$icon.' '.ucfirst($type)."**\n\n";
-                                                    $markdown .= (string) $content."\n\n";
+                                                    $markdown .= $content."\n\n";
                                                 }
 
                                                 return $markdown;
@@ -127,7 +124,7 @@ class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('interview.name')
                                             ->label('Interview')
-                                            ->url(fn ($record) => route('filament.admin.resources.interviews.view', $record->interview->id)),
+                                            ->url(fn ($record): string => route('filament.admin.resources.interviews.view', $record->interview->id)),
                                         TextEntry::make('session_id')
                                             ->label('Session ID'),
 
@@ -163,7 +160,7 @@ class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('metadata_formatted')
                                             ->label('')
-                                            ->state(function ($record) {
+                                            ->state(function ($record): string {
                                                 if (! $record->metadata || ! is_array($record->metadata) ||
                                                     ! isset($record->metadata['query_parameters']) ||
                                                     ! is_array($record->metadata['query_parameters']) ||
@@ -188,5 +185,12 @@ class ViewInterviewSession extends ViewRecord
                             ->columnSpan(1),
                     ]),
             ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            DeleteAction::make(),
+        ];
     }
 }

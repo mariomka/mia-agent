@@ -1,12 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\InterviewSessionResource\Pages;
 
 use App\Filament\Resources\InterviewSessionResource;
 use Filament\Resources\Pages\ListRecords;
+use Override;
 
-class ListInterviewSessions extends ListRecords
+final class ListInterviewSessions extends ListRecords
 {
+    #[Override]
     protected static string $resource = InterviewSessionResource::class;
 
     protected function getHeaderActions(): array

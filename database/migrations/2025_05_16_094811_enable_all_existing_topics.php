@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\Interview;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
@@ -8,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             $interviews = Interview::all();
 
             foreach ($interviews as $interview) {
@@ -36,7 +38,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             $interviews = Interview::all();
 
             foreach ($interviews as $interview) {

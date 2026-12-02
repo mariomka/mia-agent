@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Agents\InterviewAgent;
 use App\Enums\InterviewSessionStatus;
 use App\Models\Interview;
@@ -12,16 +14,16 @@ use Prism\Prism\Structured\Response as StructuredResponse;
 use Prism\Prism\ValueObjects\Meta;
 use Prism\Prism\ValueObjects\Usage;
 
-uses(RefreshDatabase::class);
+pest()->use(RefreshDatabase::class);
 
-test('chat method returns structured response', function () {
+test('chat method returns structured response', function (): void {
     $sessionId = Str::uuid()->toString();
-    $userMessage = 'Hello, I\'m here for the interview';
+    $userMessage = "Hello, I'm here for the interview";
 
     $interview = Interview::factory()->create();
 
     $response = [
-        'messages' => ['Hello! I\'m Test Agent. Let\'s talk about Test Product.'],
+        'messages' => ["Hello! I'm Test Agent. Let's talk about Test Product."],
         'finished' => false,
         'result' => [
             'summary' => null,
@@ -45,15 +47,15 @@ test('chat method returns structured response', function () {
 
     expect($result)->toBeArray()
         ->and($result['messages'])->toBeArray()
-        ->and($result['messages'][0])->toBe('Hello! I\'m Test Agent. Let\'s talk about Test Product.')
+        ->and($result['messages'][0])->toBe("Hello! I'm Test Agent. Let's talk about Test Product.")
         ->and($result['finished'])->toBeFalse();
 
     $fake->assertCallCount(1);
 });
 
-test('chat method handles interview completion', function () {
+test('chat method handles interview completion', function (): void {
     $sessionId = Str::uuid()->toString();
-    $userMessage = 'Hello, I\'m here for the interview';
+    $userMessage = "Hello, I'm here for the interview";
 
     $interview = Interview::factory()->create();
 
@@ -98,7 +100,7 @@ test('chat method handles interview completion', function () {
     $fake->assertCallCount(1);
 });
 
-test('chat method calculates cost correctly', function () {
+test('chat method calculates cost correctly', function (): void {
     // Mock the config to use test values
     config([
         'agent.pricing.input' => 1.0, // $1 per million tokens
@@ -128,12 +130,12 @@ test('chat method calculates cost correctly', function () {
 
     $session->refresh();
 
-    expect((float) $session->cost)->toBe((1_000 / 1_000_000 * 1.0) + (500 / 1_000_000 * 2.0));
-    expect($session->input_tokens)->toBe(1000);
-    expect($session->output_tokens)->toBe(500);
+    expect((float) $session->cost)->toBe((1_000 / 1_000_000 * 1.0) + (500 / 1_000_000 * 2.0))
+        ->and($session->input_tokens)->toBe(1000)
+        ->and($session->output_tokens)->toBe(500);
 });
 
-test('chat method accumulates tokens and cost across multiple calls', function () {
+test('chat method accumulates tokens and cost across multiple calls', function (): void {
     // Mock the config to use test values
     config([
         'agent.pricing.input' => 1.0, // $1 per million tokens
@@ -171,6 +173,7 @@ test('chat method accumulates tokens and cost across multiple calls', function (
 
     // First chat call
     $agent->chat($session->id, 'First message', $interview);
+
     $session->refresh();
 
     expect((float) $session->cost)->toBe((1_000 / 1_000_000 * 1.0) + (500 / 1_000_000 * 2.0))
@@ -188,7 +191,7 @@ test('chat method accumulates tokens and cost across multiple calls', function (
         ->and($session->output_tokens)->toBe(900); // 500 + 400
 });
 
-test('chat method updates session with messages and result when completed', function () {
+test('chat method updates session with messages and result when completed', function (): void {
     $session = InterviewSession::factory()->create();
     $interview = Interview::factory()->create();
     $userMessage = 'Final message';
@@ -227,17 +230,17 @@ test('chat method updates session with messages and result when completed', func
 
     $session->refresh();
 
-    expect($result['finished'])->toBeTrue();
-    expect($result['result']['summary'])->toBe($summary);
-    expect($result['result']['topics'])->toBe($topics);
+    expect($result['finished'])->toBeTrue()
+        ->and($result['result']['summary'])->toBe($summary)
+        ->and($result['result']['topics'])->toBe($topics);
 
     // Verify the session was updated
     expect($session->status)->toBe(InterviewSessionStatus::completed);
-    expect($session->summary)->toBe($summary);
-    expect($session->topics)->toBe($topics);
+    expect($session->summary)->toBe($summary)
+        ->and($session->topics)->toBe($topics);
 });
 
-test('chat method stores messages in session', function () {
+test('chat method stores messages in session', function (): void {
     $session = InterviewSession::factory()->create([
         'messages' => [
             ['type' => 'user', 'content' => 'Previous message'],
@@ -273,14 +276,14 @@ test('chat method stores messages in session', function () {
 
     $session->refresh();
 
-    expect($session->messages)->toHaveCount(4);
-    expect($session->messages[2]['type'])->toBe('user');
-    expect($session->messages[2]['content'])->toBe('New message');
-    expect($session->messages[3]['type'])->toBe('assistant');
-    expect($session->messages[3]['content'])->toBe('This is my response');
+    expect($session->messages)->toHaveCount(4)
+        ->and($session->messages[2]['type'])->toBe('user')
+        ->and($session->messages[2]['content'])->toBe('New message')
+        ->and($session->messages[3]['type'])->toBe('assistant')
+        ->and($session->messages[3]['content'])->toBe('This is my response');
 });
 
-test('chat method does not add empty user messages to history', function () {
+test('chat method does not add empty user messages to history', function (): void {
     $session = InterviewSession::factory()->create([
         'messages' => [],
     ]);
@@ -313,12 +316,12 @@ test('chat method does not add empty user messages to history', function () {
 
     $session->refresh();
 
-    expect($session->messages)->toHaveCount(1);
-    expect($session->messages[0]['type'])->toBe('assistant');
-    expect($session->messages[0]['content'])->toBe('Welcome to the interview!');
+    expect($session->messages)->toHaveCount(1)
+        ->and($session->messages[0]['type'])->toBe('assistant')
+        ->and($session->messages[0]['content'])->toBe('Welcome to the interview!');
 });
 
-test('chat method limits output to maximum of two messages per turn', function () {
+test('chat method limits output to maximum of two messages per turn', function (): void {
     $session = InterviewSession::factory()->create([
         'messages' => [],
     ]);
@@ -359,20 +362,19 @@ test('chat method limits output to maximum of two messages per turn', function (
 
     // Verify result only contains the first two messages
     expect($result['messages'])->toHaveCount(2);
-    expect($result['messages'][0])->toBe('Message 1');
-    expect($result['messages'][1])->toBe('Message 2');
+    expect($result['messages'])->sequence(fn ($e) => $e->toBe('Message 1'), fn ($e) => $e->toBe('Message 2'));
 
     // Verify session messages also only includes the first two assistant messages
     expect($session->messages)->toHaveCount(3); // 1 user message + 2 assistant messages
     expect($session->messages[0]['type'])->toBe('user');
-    expect($session->messages[0]['content'])->toBe('Hello');
-    expect($session->messages[1]['type'])->toBe('assistant');
-    expect($session->messages[1]['content'])->toBe('Message 1');
-    expect($session->messages[2]['type'])->toBe('assistant');
-    expect($session->messages[2]['content'])->toBe('Message 2');
+    expect($session->messages[0]['content'])->toBe('Hello')
+        ->and($session->messages[1]['type'])->toBe('assistant')
+        ->and($session->messages[1]['content'])->toBe('Message 1')
+        ->and($session->messages[2]['type'])->toBe('assistant')
+        ->and($session->messages[2]['content'])->toBe('Message 2');
 });
 
-test('chat method uses goodbye message for final interaction if defined', function () {
+test('chat method uses goodbye message for final interaction if defined', function (): void {
     // Create a session first
     $session = InterviewSession::factory()->create();
     $userMessage = 'Final message';
@@ -420,8 +422,8 @@ test('chat method uses goodbye message for final interaction if defined', functi
 
     // Verify the goodbye message replaces the original final message
     expect($result['messages'])->toHaveCount(1);
-    expect($result['messages'][0])->toBe($goodbyeMessage);
-    expect($result['finished'])->toBeTrue();
+    expect($result['messages'][0])->toBe($goodbyeMessage)
+        ->and($result['finished'])->toBeTrue();
 
     // Verify the session has the goodbye message
     $messages = $session->messages;
@@ -429,17 +431,17 @@ test('chat method uses goodbye message for final interaction if defined', functi
 
     // Get the last message from the array
     $lastIndex = count($messages) - 1;
-    expect($lastIndex)->toBeGreaterThanOrEqual(0);
-    expect($messages[$lastIndex]['type'])->toBe('assistant');
-    expect($messages[$lastIndex]['content'])->toBe($goodbyeMessage);
+    expect($lastIndex)->toBeGreaterThanOrEqual(0)
+        ->and($messages[$lastIndex]['type'])->toBe('assistant')
+        ->and($messages[$lastIndex]['content'])->toBe($goodbyeMessage);
 
     // Verify the session was finalized
     expect($session->status)->toBe(InterviewSessionStatus::completed);
-    expect($session->summary)->toBe($summary);
-    expect($session->topics)->toBe($topics);
+    expect($session->summary)->toBe($summary)
+        ->and($session->topics)->toBe($topics);
 });
 
-test('chat method uses custom welcome message for first interaction', closure: function () {
+test('chat method uses custom welcome message for first interaction', closure: function (): void {
     $session = InterviewSession::factory()->create();
     $userMessage = ''; // Empty message for initialization
 
@@ -480,17 +482,17 @@ test('chat method uses custom welcome message for first interaction', closure: f
         ->and($result['messages'][1])->toBe($assistantMessage);
 
     // Verify a session was created with the welcome message
-    $session = InterviewSession::where('id', $session->id)->first();
-    expect($session)->not->toBeNull();
-    expect($session->messages)->toHaveCount(2);
-    expect($session->messages[0]['type'])->toBe('assistant');
-    expect($session->messages[0]['content'])->toBe($welcomeMessage);
-    expect($session->messages)->toHaveCount(2);
-    expect($session->messages[1]['type'])->toBe('assistant');
-    expect($session->messages[1]['content'])->toBe($assistantMessage);
+    $session = InterviewSession::query()->where('id', $session->id)->first();
+    expect($session)->not->toBeNull()
+        ->and($session->messages)->toHaveCount(2)
+        ->and($session->messages[0]['type'])->toBe('assistant')
+        ->and($session->messages[0]['content'])->toBe($welcomeMessage)
+        ->and($session->messages)->toHaveCount(2)
+        ->and($session->messages[1]['type'])->toBe('assistant')
+        ->and($session->messages[1]['content'])->toBe($assistantMessage);
 });
 
-test('chat method uses custom goodbye message for last interaction', closure: function () {
+test('chat method uses custom goodbye message for last interaction', closure: function (): void {
     $session = InterviewSession::factory()->create();
     $userMessage = ''; // Empty message for initialization
 
@@ -529,14 +531,14 @@ test('chat method uses custom goodbye message for last interaction', closure: fu
         ->and($result['messages'][0])->toBe($goodbyeMessage);
 
     // Verify a session was created with the welcome message
-    $session = InterviewSession::where('id', $session->id)->first();
-    expect($session)->not->toBeNull();
-    expect($session->messages)->toHaveCount(1);
-    expect($session->messages[0]['type'])->toBe('assistant');
-    expect($session->messages[0]['content'])->toBe($goodbyeMessage);
+    $session = InterviewSession::query()->where('id', $session->id)->first();
+    expect($session)->not->toBeNull()
+        ->and($session->messages)->toHaveCount(1)
+        ->and($session->messages[0]['type'])->toBe('assistant')
+        ->and($session->messages[0]['content'])->toBe($goodbyeMessage);
 });
 
-test('turnsExhausted flag is set correctly when maximum turns are reached', function () {
+test('turnsExhausted flag is set correctly when maximum turns are reached', function (): void {
     $session = InterviewSession::factory()->create([
         'messages' => [
             ['type' => 'user', 'content' => 'Message 1'],
@@ -580,7 +582,7 @@ test('turnsExhausted flag is set correctly when maximum turns are reached', func
     $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
-    $fake->assertRequest(function (array $requests) {
+    $fake->assertRequest(function (array $requests): void {
         expect($requests[0]->systemPrompts()[0]->content)
             ->not
             ->toContain('The maximum number of turns has been reached.');
@@ -598,13 +600,13 @@ test('turnsExhausted flag is set correctly when maximum turns are reached', func
     $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
-    $fake->assertRequest(function (array $requests) {
+    $fake->assertRequest(function (array $requests): void {
         expect($requests[1]->systemPrompts()[0]->content)
             ->toContain('The maximum number of turns has been reached.');
     });
 });
 
-test('disabled topics are filtered out from system prompt', function () {
+test('disabled topics are filtered out from system prompt', function (): void {
     $session = InterviewSession::factory()->create();
     $userMessage = 'Hello';
 
@@ -653,14 +655,14 @@ test('disabled topics are filtered out from system prompt', function () {
     $agent->chat($session->id, $userMessage, $interview);
 
     // Verify that only enabled topics are included in the system prompt
-    $fake->assertRequest(function (array $requests) {
+    $fake->assertRequest(function (array $requests): void {
         $systemPrompt = $requests[0]->systemPrompts()[0]->content;
 
         // Should contain enabled topics
         expect($systemPrompt)->toContain('Enabled Question 1');
-        expect($systemPrompt)->toContain('Enabled Description 1');
-        expect($systemPrompt)->toContain('Enabled Question 3');
-        expect($systemPrompt)->toContain('Enabled Description 3');
+        expect($systemPrompt)->toContain('Enabled Description 1')
+            ->toContain('Enabled Question 3')
+            ->toContain('Enabled Description 3');
 
         // Should not contain disabled topics
         expect($systemPrompt)->not->toContain('Disabled Question 2');
@@ -668,12 +670,11 @@ test('disabled topics are filtered out from system prompt', function () {
 
         // Check topic numbering - should be sequential (1 and 2, not 1 and 3)
         expect($systemPrompt)->toContain('1. Key: topic1');
-        expect($systemPrompt)->toContain('2. Key: topic3');
-        expect($systemPrompt)->not->toContain('3. Key:');
+        expect($systemPrompt)->toContain('2. Key: topic3')->not->toContain('3. Key:');
     });
 });
 
-test('max turns calculation only considers enabled topics', function () {
+test('max turns calculation only considers enabled topics', function (): void {
     // Create a session with several messages
     $session = InterviewSession::factory()->create([
         'messages' => [
@@ -729,7 +730,7 @@ test('max turns calculation only considers enabled topics', function () {
     $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
-    $fake->assertRequest(function (array $requests) {
+    $fake->assertRequest(function (array $requests): void {
         expect($requests[0]->systemPrompts()[0]->content)
             ->not
             ->toContain('The maximum number of turns has been reached.');
@@ -752,13 +753,13 @@ test('max turns calculation only considers enabled topics', function () {
     $agent = new InterviewAgent;
     $agent->chat($session->id, 'New message', $interview);
 
-    $fake->assertRequest(function (array $requests) {
+    $fake->assertRequest(function (array $requests): void {
         expect($requests[1]->systemPrompts()[0]->content)
             ->toContain('The maximum number of turns has been reached.');
     });
 });
 
-test('response schema is compatible with strict structured outputs', function () {
+test('response schema is compatible with strict structured outputs', function (): void {
     $interview = Interview::factory()->create();
     $response = ['messages' => ['Hi'], 'finished' => false, 'result' => null];
     $fake = Prism::fake([new StructuredResponse(
@@ -772,7 +773,7 @@ test('response schema is compatible with strict structured outputs', function ()
 
     (new InterviewAgent)->chat(Str::uuid()->toString(), 'Hello', $interview);
 
-    $fake->assertRequest(function (array $requests) {
+    $fake->assertRequest(function (array $requests): void {
         $assertEveryPropertyIsRequired = function (array $schema) use (&$assertEveryPropertyIsRequired): void {
             $isObject = in_array('object', (array) ($schema['type'] ?? []), true);
             if ($isObject) {

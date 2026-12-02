@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Enums\InterviewSessionStatus;
@@ -13,9 +15,9 @@ use Illuminate\Support\Str;
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\get;
 
-uses(RefreshDatabase::class);
+pest()->use(RefreshDatabase::class);
 
-it('generates session id when none exists', function () {
+it('generates session id when none exists', function (): void {
     $interview = Interview::factory()->create();
     $response = get(route('interview', $interview));
     $interviewSessionKey = "interview_{$interview->id}_session_id";
@@ -24,17 +26,17 @@ it('generates session id when none exists', function () {
     $response->assertInertia(fn ($page) => $page->component('Chat'));
 
     $phpSessionId = session($interviewSessionKey);
-    expect($phpSessionId)->not->toBeNull();
-    expect(Str::isUuid($phpSessionId))->toBeTrue();
+    expect($phpSessionId)->not->toBeNull()
+        ->and(Str::isUuid($phpSessionId))->toBeTrue();
 
-    $response->assertInertia(function ($page) use ($phpSessionId, $interview) {
+    $response->assertInertia(function ($page) use ($phpSessionId, $interview): true {
         $props = $page->toArray()['props'];
         $responseSessionId = $props['sessionId'];
 
         $page->has('sessionId')
-            ->where('sessionId', function ($value) use ($phpSessionId) {
-                expect(Str::isUuid($value))->toBeTrue();
-                expect($value)->toBe($phpSessionId);
+            ->where('sessionId', function ($value) use ($phpSessionId): true {
+                expect(Str::isUuid($value))->toBeTrue()
+                    ->and($value)->toBe($phpSessionId);
 
                 return true;
             });
@@ -44,7 +46,7 @@ it('generates session id when none exists', function () {
     });
 });
 
-it('creates new interview session if not exists', function () {
+it('creates new interview session if not exists', function (): void {
     $interview = Interview::factory()->create();
     $response = get(route('interview', $interview));
 
@@ -53,20 +55,20 @@ it('creates new interview session if not exists', function () {
     $interviewSessionKey = "interview_{$interview->id}_session_id";
     $sessionId = session($interviewSessionKey);
 
-    expect($sessionId)->not->toBeNull();
-    expect(Str::isUuid($sessionId))->toBeTrue();
+    expect($sessionId)->not->toBeNull()
+        ->and(Str::isUuid($sessionId))->toBeTrue();
 
     assertDatabaseHas('interview_sessions', [
         'id' => $sessionId,
         'interview_id' => $interview->id,
     ]);
 
-    $response->assertInertia(fn ($page) => $page->has('sessionId') &&
+    $response->assertInertia(fn ($page): bool => $page->has('sessionId') &&
         $page->where('sessionId', $sessionId)
     );
 });
 
-it('reuses existing interview session with database', function () {
+it('reuses existing interview session with database', function (): void {
     $interview = Interview::factory()->create();
     $interviewSessionKey = "interview_{$interview->id}_session_id";
 
@@ -83,13 +85,13 @@ it('reuses existing interview session with database', function () {
     $response = get(route('interview', $interview));
     $response->assertStatus(200);
 
-    $response->assertInertia(function ($page) use ($session, $interviewSessionKey) {
+    $response->assertInertia(function ($page) use ($session, $interviewSessionKey): true {
         $props = $page->toArray()['props'];
         $responseSessionId = $props['sessionId'];
 
-        expect(Str::isUuid($responseSessionId))->toBeTrue();
-        expect(session($interviewSessionKey))->toBe($responseSessionId);
-        expect($responseSessionId)->toBe($session->id);
+        expect(Str::isUuid($responseSessionId))->toBeTrue()
+            ->and(session($interviewSessionKey))->toBe($responseSessionId)
+            ->and($responseSessionId)->toBe($session->id);
 
         $page->has('messages', 2)
             ->has('sessionId')
@@ -100,7 +102,7 @@ it('reuses existing interview session with database', function () {
     });
 });
 
-it('loads and formats messages from session', function () {
+it('loads and formats messages from session', function (): void {
     $interview = Interview::factory()->create();
     $interviewSessionKey = "interview_{$interview->id}_session_id";
 
@@ -117,13 +119,13 @@ it('loads and formats messages from session', function () {
     $response = get(route('interview', $interview));
     $response->assertStatus(200);
 
-    $response->assertInertia(function ($page) use ($session, $interviewSessionKey) {
+    $response->assertInertia(function ($page) use ($session, $interviewSessionKey): true {
         $props = $page->toArray()['props'];
         $responseSessionId = $props['sessionId'];
 
-        expect(Str::isUuid($responseSessionId))->toBeTrue();
-        expect(session($interviewSessionKey))->toBe($responseSessionId);
-        expect($responseSessionId)->toBe($session->id);
+        expect(Str::isUuid($responseSessionId))->toBeTrue()
+            ->and(session($interviewSessionKey))->toBe($responseSessionId)
+            ->and($responseSessionId)->toBe($session->id);
 
         // Verify formatted messages
         $expectedMessages = [
@@ -149,7 +151,7 @@ it('loads and formats messages from session', function () {
     });
 });
 
-it('passes session finished status to frontend', function () {
+it('passes session finished status to frontend', function (): void {
     $interview = Interview::factory()->create();
     $interviewSessionKey = "interview_{$interview->id}_session_id";
 
@@ -176,13 +178,13 @@ it('passes session finished status to frontend', function () {
     $response = get(route('interview', $interview));
     $response->assertStatus(200);
 
-    $response->assertInertia(function ($page) use ($session, $interviewSessionKey) {
+    $response->assertInertia(function ($page) use ($session, $interviewSessionKey): true {
         $props = $page->toArray()['props'];
         $responseSessionId = $props['sessionId'];
 
-        expect(Str::isUuid($responseSessionId))->toBeTrue();
-        expect(session($interviewSessionKey))->toBe($responseSessionId);
-        expect($responseSessionId)->toBe($session->id);
+        expect(Str::isUuid($responseSessionId))->toBeTrue()
+            ->and(session($interviewSessionKey))->toBe($responseSessionId)
+            ->and($responseSessionId)->toBe($session->id);
 
         $page->has('is_finished')
             ->where('is_finished', true)
@@ -192,7 +194,7 @@ it('passes session finished status to frontend', function () {
     });
 });
 
-it('passes unfinished status for ongoing sessions', function () {
+it('passes unfinished status for ongoing sessions', function (): void {
     $interview = Interview::factory()->create();
     $interviewSessionKey = "interview_{$interview->id}_session_id";
     $messages = [
@@ -209,13 +211,13 @@ it('passes unfinished status for ongoing sessions', function () {
     $response = get(route('interview', $interview));
     $response->assertStatus(200);
 
-    $response->assertInertia(function ($page) use ($session, $interviewSessionKey) {
+    $response->assertInertia(function ($page) use ($session, $interviewSessionKey): true {
         $props = $page->toArray()['props'];
         $responseSessionId = $props['sessionId'];
 
-        expect(Str::isUuid($responseSessionId))->toBeTrue();
-        expect(session($interviewSessionKey))->toBe($responseSessionId);
-        expect($responseSessionId)->toBe($session->id);
+        expect(Str::isUuid($responseSessionId))->toBeTrue()
+            ->and(session($interviewSessionKey))->toBe($responseSessionId)
+            ->and($responseSessionId)->toBe($session->id);
 
         $page->has('is_finished')
             ->where('is_finished', false)
@@ -225,13 +227,13 @@ it('passes unfinished status for ongoing sessions', function () {
     });
 });
 
-it('returns 404 for non-existent interview', function () {
+it('returns 404 for non-existent interview', function (): void {
     $nonExistentId = Str::uuid()->toString();
     $response = get(route('interview', $nonExistentId));
     $response->assertStatus(404);
 });
 
-it('handles database errors gracefully', function () {
+it('handles database errors gracefully', function (): void {
     $interview = Interview::factory()->create();
     $response = get(route('interview', $interview));
 
@@ -239,11 +241,11 @@ it('handles database errors gracefully', function () {
 
     $interviewSessionKey = "interview_{$interview->id}_session_id";
     $sessionId = session($interviewSessionKey);
-    expect($sessionId)->not->toBeNull();
-    expect(Str::isUuid($sessionId))->toBeTrue();
+    expect($sessionId)->not->toBeNull()
+        ->and(Str::isUuid($sessionId))->toBeTrue();
 });
 
-it('rejects requests with invalid session ID format', function () {
+it('rejects requests with invalid session ID format', function (): void {
     $interview = Interview::factory()->create();
 
     $interviewSessionKey = "interview_{$interview->id}_session_id";
@@ -252,16 +254,16 @@ it('rejects requests with invalid session ID format', function () {
     $response = get(route('interview', $interview));
 
     $newSessionId = session($interviewSessionKey);
-    expect(Str::isUuid($newSessionId))->toBeTrue();
-    expect($newSessionId)->not->toBe('not-a-valid-uuid');
+    expect(Str::isUuid($newSessionId))->toBeTrue()
+        ->and($newSessionId)->not->toBe('not-a-valid-uuid');
 
     $response->assertStatus(200);
-    $response->assertInertia(fn ($page) => $page->has('sessionId') &&
+    $response->assertInertia(fn ($page): bool => $page->has('sessionId') &&
         $page->where('sessionId', $newSessionId)
     );
 });
 
-it('returns 404 for draft interviews when user is not authenticated', function () {
+it('returns 404 for draft interviews when user is not authenticated', function (): void {
     $interview = Interview::factory()->create([
         'status' => InterviewStatus::Draft->value,
     ]);
@@ -270,7 +272,7 @@ it('returns 404 for draft interviews when user is not authenticated', function (
     $response->assertStatus(404);
 });
 
-it('allows access to draft interviews for authenticated users', function () {
+it('allows access to draft interviews for authenticated users', function (): void {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -283,7 +285,7 @@ it('allows access to draft interviews for authenticated users', function () {
     $response->assertInertia(fn ($page) => $page->component('Chat'));
 });
 
-it('returns 404 for completed interviews', function () {
+it('returns 404 for completed interviews', function (): void {
     $interview = Interview::factory()->create([
         'status' => InterviewStatus::Completed->value,
     ]);

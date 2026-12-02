@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Agents\InterviewAgent;
 use App\Enums\InterviewSessionStatus;
 use App\Models\Interview;
 use App\Models\InterviewSession;
-use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Date;
 
-uses(RefreshDatabase::class);
+pest()->use(RefreshDatabase::class);
 
-it('processes stale sessions with user messages correctly', function () {
+it('processes stale sessions with user messages correctly', function (): void {
     // Mock the InterviewAgent class
     $this->mock(InterviewAgent::class)
         ->shouldReceive('chat')
@@ -28,7 +30,7 @@ it('processes stale sessions with user messages correctly', function () {
     $interview = Interview::factory()->create();
 
     // Create a stale session with user messages
-    $staleSession = InterviewSession::create([
+    $staleSession = InterviewSession::query()->create([
         'id' => '123e4567-e89b-12d3-a456-426614174000',
         'interview_id' => $interview->id,
         'messages' => [
@@ -43,7 +45,7 @@ it('processes stale sessions with user messages correctly', function () {
     ]);
 
     // Set the updated_at timestamp to be more than 2 hours ago
-    $staleSession->updated_at = Carbon::now()->subHours(2)->subMinute();
+    $staleSession->updated_at = Date::now()->subHours(2)->subMinute();
     $staleSession->save();
 
     // Run the command
@@ -67,12 +69,12 @@ it('processes stale sessions with user messages correctly', function () {
     // Assert that the summary and topics were updated
 });
 
-it('processes stale sessions without user messages correctly', function () {
+it('processes stale sessions without user messages correctly', function (): void {
     // Create an interview
     $interview = Interview::factory()->create();
 
     // Create a stale session with user messages
-    $staleSession = InterviewSession::create([
+    $staleSession = InterviewSession::query()->create([
         'id' => '123e4567-e89b-12d3-a456-426614174000',
         'interview_id' => $interview->id,
         'messages' => [
@@ -86,7 +88,7 @@ it('processes stale sessions without user messages correctly', function () {
     ]);
 
     // Set the updated_at timestamp to be more than 2 hours ago
-    $staleSession->updated_at = Carbon::now()->subHours(2)->subMinute();
+    $staleSession->updated_at = Date::now()->subHours(2)->subMinute();
     $staleSession->save();
 
     // Run the command
@@ -101,12 +103,12 @@ it('processes stale sessions without user messages correctly', function () {
     expect($staleSession->status)->toBe(InterviewSessionStatus::canceled);
 });
 
-it('does not process recent sessions', function () {
+it('does not process recent sessions', function (): void {
     // Create an interview
     $interview = Interview::factory()->create();
 
     // Create a non-stale session
-    $session = InterviewSession::create([
+    $session = InterviewSession::query()->create([
         'id' => '123e4567-e89b-12d3-a456-426614174002',
         'interview_id' => $interview->id,
         'messages' => [
@@ -121,7 +123,7 @@ it('does not process recent sessions', function () {
     ]);
 
     // Set the updated_at timestamp to be less than 2 hours ago
-    $session->updated_at = Carbon::now()->subHours(2)->addMinute();
+    $session->updated_at = Date::now()->subHours(2)->addMinute();
     $session->save();
 
     // Run the command

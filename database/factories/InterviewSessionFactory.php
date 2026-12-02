@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Enums\InterviewSessionStatus;
@@ -7,17 +9,19 @@ use App\Models\Interview;
 use App\Models\InterviewSession;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
+use Override;
 
 /**
  * @extends Factory<InterviewSession>
  */
-class InterviewSessionFactory extends Factory
+final class InterviewSessionFactory extends Factory
 {
     /**
      * The name of the factory's corresponding model.
      *
      * @var string
      */
+    #[Override]
     protected $model = InterviewSession::class;
 
     /**

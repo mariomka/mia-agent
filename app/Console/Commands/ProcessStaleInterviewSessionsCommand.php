@@ -1,37 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Agents\InterviewAgent;
 use App\Enums\InterviewSessionStatus;
 use App\Models\InterviewSession;
-use Carbon\Carbon;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Date;
 
-class ProcessStaleInterviewSessions extends Command
+#[Description('Process interview sessions that have not been updated for more than two hours')]
+#[Signature('interview:process-stale')]
+final class ProcessStaleInterviewSessionsCommand extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'interview:process-stale';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Process interview sessions that have not been updated for more than two hours';
-
     /**
      * Execute the console command.
      */
     public function handle(InterviewAgent $interviewAgent): int
     {
-        $twoHoursAgo = Carbon::now()->subHours(2);
+        $twoHoursAgo = Date::now()->subHours(2);
 
-        $staleSessions = InterviewSession::where('status', InterviewSessionStatus::inProgress)
+        $staleSessions = InterviewSession::query()->where('status', InterviewSessionStatus::inProgress)
             ->where('updated_at', '<', $twoHoursAgo)
             ->get();
 

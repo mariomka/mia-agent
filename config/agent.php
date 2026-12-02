@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'provider' => env('AGENT_PROVIDER'),
     'model' => env('AGENT_MODEL'),

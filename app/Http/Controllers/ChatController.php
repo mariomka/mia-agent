@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Agents\InterviewAgent;
@@ -12,15 +14,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
-class ChatController extends Controller
+final class ChatController
 {
     public function __invoke(Request $request, InterviewAgent $interviewAgent): JsonResponse
     {
         // Validate required fields
         $validator = Validator::make($request->all(), [
-            'sessionId' => 'required|string',
-            'interviewId' => 'required|exists:interviews,id',
-            'chatInput' => 'nullable|string|max:200',
+            'sessionId' => ['required', 'string'],
+            'interviewId' => ['required', 'exists:interviews,id'],
+            'chatInput' => ['nullable', 'string', 'max:200'],
         ]);
 
         if ($validator->fails()) {
@@ -28,7 +30,7 @@ class ChatController extends Controller
         }
 
         $sessionId = $request->input('sessionId');
-        $interview = Interview::findOrFail($request->input('interviewId'));
+        $interview = Interview::query()->findOrFail($request->input('interviewId'));
 
         if (! Auth::check() && $interview->status === InterviewStatus::Draft) {
             return response()->json([
@@ -42,7 +44,7 @@ class ChatController extends Controller
             ], 404);
         }
 
-        $session = InterviewSession::where('id', $sessionId)
+        $session = InterviewSession::query()->where('id', $sessionId)
             ->where('interview_id', $interview->id)
             ->first();
 

@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\InterviewSessionStatus;
 use App\Models\Interview;
 use App\Models\InterviewSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 
-uses(RefreshDatabase::class);
+pest()->use(RefreshDatabase::class);
 
-test('it has the correct fillable attributes', function () {
+test('it has the correct fillable attributes', function (): void {
     $fillable = [
         'interview_id',
         'messages',
@@ -25,29 +27,26 @@ test('it has the correct fillable attributes', function () {
     expect($interviewSession->getFillable())->toBe($fillable);
 });
 
-test('it casts attributes correctly', function () {
+test('it casts attributes correctly', function (): void {
     $interviewSession = new InterviewSession;
     $casts = $interviewSession->getCasts();
-
-    expect($casts['messages'])->toBe('array');
-    expect($casts['topics'])->toBe('array');
-    expect($casts['status'])->toBe(InterviewSessionStatus::class);
+    expect($casts)->toMatchArray(['messages' => 'array', 'topics' => 'array', 'status' => InterviewSessionStatus::class]);
 });
 
-test('it belongs to an interview', function () {
+test('it belongs to an interview', function (): void {
     $interview = Interview::factory()->create();
     $sessionId = (string) Str::uuid7();
-    $interviewSession = InterviewSession::create([
+    $interviewSession = InterviewSession::query()->create([
         'id' => $sessionId,
         'interview_id' => $interview->id,
         'messages' => [],
     ]);
 
-    expect($interviewSession->interview)->toBeInstanceOf(Interview::class);
-    expect($interviewSession->interview->id)->toBe($interview->id);
+    expect($interviewSession->interview)->toBeInstanceOf(Interview::class)
+        ->and($interviewSession->interview->id)->toBe($interview->id);
 });
 
-test('it stores and retrieves messages as array', function () {
+test('it stores and retrieves messages as array', function (): void {
     $messages = [
         ['type' => 'user', 'content' => 'Hello'],
         ['type' => 'assistant', 'content' => 'Hi there!'],
@@ -55,17 +54,17 @@ test('it stores and retrieves messages as array', function () {
 
     $interview = Interview::factory()->create();
     $sessionId = (string) Str::uuid7();
-    $interviewSession = InterviewSession::create([
+    $interviewSession = InterviewSession::query()->create([
         'id' => $sessionId,
         'interview_id' => $interview->id,
         'messages' => $messages,
     ]);
 
-    expect($interviewSession->messages)->toBeArray();
-    expect($interviewSession->messages)->toBe($messages);
+    expect($interviewSession->messages)->toBeArray()
+        ->toBe($messages);
 });
 
-test('it stores and retrieves topics as array', function () {
+test('it stores and retrieves topics as array', function (): void {
     $topics = [
         ['key' => 'topic1', 'messages' => ['Message 1', 'Message 2']],
         ['key' => 'topic2', 'messages' => ['Message 3']],
@@ -73,30 +72,30 @@ test('it stores and retrieves topics as array', function () {
 
     $interview = Interview::factory()->create();
     $sessionId = (string) Str::uuid7();
-    $interviewSession = InterviewSession::create([
+    $interviewSession = InterviewSession::query()->create([
         'id' => $sessionId,
         'interview_id' => $interview->id,
         'messages' => [],
         'topics' => $topics,
     ]);
 
-    expect($interviewSession->topics)->toBeArray();
-    expect($interviewSession->topics)->toBe($topics);
+    expect($interviewSession->topics)->toBeArray()
+        ->toBe($topics);
 });
 
-test('session belongs to interview', function () {
+test('session belongs to interview', function (): void {
     $interview = Interview::factory()->create();
     $session = InterviewSession::factory()->create(['interview_id' => $interview->id]);
 
-    expect($session->interview)->toBeInstanceOf(Interview::class);
-    expect($session->interview->id)->toBe($interview->id);
+    expect($session->interview)->toBeInstanceOf(Interview::class)
+        ->and($session->interview->id)->toBe($interview->id);
 });
 
-test('session attributes are properly cast', function () {
+test('session attributes are properly cast', function (): void {
     $session = InterviewSession::factory()->create([
         'messages' => [['role' => 'system', 'content' => 'test']],
     ]);
 
-    expect($session->messages)->toBeArray();
-    expect($session->messages[0]['role'])->toBe('system');
+    expect($session->messages)->toBeArray()
+        ->and($session->messages[0]['role'])->toBe('system');
 });

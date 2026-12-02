@@ -1,51 +1,62 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\InterviewStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Interview extends Model
+#[Fillable([
+    'status',
+    'name',
+    'agent_name',
+    'language',
+    'target_name',
+    'target_description',
+    'target_additional_context',
+    'topics',
+    'interview_type',
+    'welcome_message',
+    'goodbye_message',
+])]
+final class Interview extends Model
 {
     use HasFactory, HasUuids;
 
     /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
+     * Get the sessions for the interview.
      */
-    protected $fillable = [
-        'status',
-        'name',
-        'agent_name',
-        'language',
-        'target_name',
-        'target_description',
-        'target_additional_context',
-        'topics',
-        'interview_type',
-        'welcome_message',
-        'goodbye_message',
-    ];
+    /**
+     * @param  array<string, mixed>  $queryParams
+     */
+    public function url(array $queryParams = []): string
+    {
+        return route('interview', [
+            'interview' => $this,
+            ...$queryParams,
+        ]);
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(InterviewSession::class);
+    }
 
     /**
      * The attributes that should be cast.
      *
-     * @var array<string, string>
+     * @return array<string, string>
      */
-    protected $casts = [
-        'status' => InterviewStatus::class,
-        'topics' => 'array',
-    ];
-
-    /**
-     * Get the sessions for the interview.
-     */
-    public function sessions(): HasMany
+    protected function casts(): array
     {
-        return $this->hasMany(InterviewSession::class);
+        return [
+            'status' => InterviewStatus::class,
+            'topics' => 'array',
+        ];
     }
 }

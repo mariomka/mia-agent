@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources;
 
 use App\Enums\InterviewSessionStatus;
@@ -9,8 +11,8 @@ use App\Filament\Resources\InterviewResource\Pages\EditInterview;
 use App\Filament\Resources\InterviewResource\Pages\ListInterviews;
 use App\Filament\Resources\InterviewResource\Pages\ViewInterview;
 use App\Filament\Resources\InterviewResource\RelationManagers\SessionsRelationManager;
-use App\Http\Controllers\InterviewController;
 use App\Models\Interview;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -35,15 +37,20 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
+use Override;
 
-class InterviewResource extends Resource
+final class InterviewResource extends Resource
 {
+    #[Override]
     protected static ?string $model = Interview::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-microphone';
+    #[Override]
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-microphone';
 
+    #[Override]
     protected static ?string $navigationLabel = 'Interviews';
 
+    #[Override]
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema
@@ -68,7 +75,7 @@ class InterviewResource extends Resource
                                                 Action::make('name_info')
                                                     ->iconButton()
                                                     ->icon('heroicon-o-information-circle')
-                                                    ->tooltip('A descriptive name for this interview template, it isn\'t public.')
+                                                    ->tooltip("A descriptive name for this interview template, it isn't public.")
                                                     ->color('gray')
                                             ),
 
@@ -160,7 +167,7 @@ class InterviewResource extends Resource
                                         Action::make('topics_info')
                                             ->iconButton()
                                             ->icon('heroicon-o-information-circle')
-                                            ->tooltip('Topics are the main questions the AI will ask during the interview. Each topic can have multiple follow-up questions based on the interviewee\'s responses. Add up to 10 topics to thoroughly explore your subject.')
+                                            ->tooltip("Topics are the main questions the AI will ask during the interview. Each topic can have multiple follow-up questions based on the interviewee's responses. Add up to 10 topics to thoroughly explore your subject.")
                                             ->color('gray')
                                     )
                                     ->schema([
@@ -197,7 +204,7 @@ class InterviewResource extends Resource
                                                 Action::make('description_info')
                                                     ->iconButton()
                                                     ->icon('heroicon-o-information-circle')
-                                                    ->tooltip('Additional context for the AI about this topic\'s purpose and what information to gather')
+                                                    ->tooltip("Additional context for the AI about this topic's purpose and what information to gather")
                                                     ->color('gray')
                                             ),
 
@@ -293,14 +300,14 @@ class InterviewResource extends Resource
                                         Placeholder::make('created_at')
                                             ->label('Created At')
                                             ->content(fn (Interview $record): string => $record?->created_at?->diffForHumans() ?? 'N/A')
-                                            ->visible(fn ($record) => $record !== null),
+                                            ->visible(fn ($record): bool => $record !== null),
 
                                         Placeholder::make('updated_at')
                                             ->label('Last Updated')
                                             ->content(fn (Interview $record): string => $record?->updated_at?->diffForHumans() ?? 'N/A')
-                                            ->visible(fn ($record) => $record !== null),
+                                            ->visible(fn ($record): bool => $record !== null),
                                     ])
-                                    ->visible(fn ($record) => $record !== null),
+                                    ->visible(fn ($record): bool => $record !== null),
                             ])
                             ->columnSpan(1),
                     ]),
@@ -358,12 +365,10 @@ class InterviewResource extends Resource
                             ->label('Interview Type')
                             ->placeholder('Search by type...'),
                     ])
-                    ->query(function ($query, array $data) {
-                        return $query->when(
-                            $data['interview_type'],
-                            fn ($query) => $query->where('interview_type', 'like', "%{$data['interview_type']}%")
-                        );
-                    }),
+                    ->query(fn ($query, array $data) => $query->when(
+                        $data['interview_type'],
+                        fn ($query) => $query->where('interview_type', 'like', "%{$data['interview_type']}%")
+                    )),
 
                 Filter::make('language')
                     ->form([
@@ -371,12 +376,10 @@ class InterviewResource extends Resource
                             ->label('Language')
                             ->placeholder('Search by language...'),
                     ])
-                    ->query(function ($query, array $data) {
-                        return $query->when(
-                            $data['language'],
-                            fn ($query) => $query->where('language', 'like', "%{$data['language']}%")
-                        );
-                    }),
+                    ->query(fn ($query, array $data) => $query->when(
+                        $data['language'],
+                        fn ($query) => $query->where('language', 'like', "%{$data['language']}%")
+                    )),
 
                 SelectFilter::make('status')
                     ->options([
@@ -390,7 +393,7 @@ class InterviewResource extends Resource
                     ->label('')
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->color('success')
-                    ->url(fn (Interview $record) => InterviewController::generateUrl($record))
+                    ->url(fn (Interview $record): string => $record->url())
                     ->openUrlInNewTab(),
                 ViewAction::make()
                     ->label(''),

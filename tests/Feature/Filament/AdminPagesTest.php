@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
@@ -7,13 +9,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 use function Pest\Laravel\actingAs;
 
-uses(RefreshDatabase::class);
+pest()->use(RefreshDatabase::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::factory()->create());
 });
 
-it('renders the admin pages', function (string $routeName) {
+it('renders the admin pages', function (string $routeName): void {
     $session = InterviewSession::factory()->create();
     $parameters = [
         'record' => str_contains($routeName, 'interview-sessions') ? $session->id : $session->interview_id,
@@ -30,7 +32,7 @@ it('renders the admin pages', function (string $routeName) {
     'filament.admin.resources.interview-sessions.view',
 ]);
 
-it('renders a completed interview session with its result', function () {
+it('renders a completed interview session with its result', function (): void {
     $interview = Interview::factory()->create();
     $session = InterviewSession::factory()->for($interview)->create([
         'status' => 'completed',

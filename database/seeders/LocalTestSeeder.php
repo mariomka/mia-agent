@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Models\Interview;
@@ -7,7 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
-class LocalTestSeeder extends Seeder
+final class LocalTestSeeder extends Seeder
 {
     public function run(): void
     {
@@ -66,13 +68,13 @@ class LocalTestSeeder extends Seeder
                 [
                     'key' => Str::random(10),
                     'question' => 'What are your career goals?',
-                    'description' => 'Understand the candidate\'s aspirations and how they align with the company\'s vision.',
+                    'description' => "Understand the candidate's aspirations and how they align with the company's vision.",
                     'approach' => 'direct',
                 ],
                 [
                     'key' => Str::random(10),
                     'question' => 'Have you experience in testing software?',
-                    'description' => 'For us it\'s important to know if you have experience in testing software.',
+                    'description' => "For us it's important to know if you have experience in testing software.",
                     'approach' => 'direct',
                 ],
                 [
@@ -164,14 +166,14 @@ class LocalTestSeeder extends Seeder
             'topics' => [
                 [
                     'key' => Str::random(10),
-                    'question' => 'Could you walk me through your professional background and experience that\'s relevant to this full-stack developer role?',
-                    'description' => 'Assess candidate\'s overall experience and background fit for the position',
+                    'question' => "Could you walk me through your professional background and experience that's relevant to this full-stack developer role?",
+                    'description' => "Assess candidate's overall experience and background fit for the position",
                     'approach' => 'direct',
                 ],
                 [
                     'key' => Str::random(10),
                     'question' => 'What aspects of modern web development are you most passionate about?',
-                    'description' => 'Evaluate candidate\'s enthusiasm and areas of technical interest',
+                    'description' => "Evaluate candidate's enthusiasm and areas of technical interest",
                     'approach' => 'direct',
                 ],
                 [
@@ -189,7 +191,7 @@ class LocalTestSeeder extends Seeder
                 [
                     'key' => Str::random(10),
                     'question' => 'How do you stay current with rapidly evolving web technologies and frameworks?',
-                    'description' => 'Assess candidate\'s commitment to continuous learning',
+                    'description' => "Assess candidate's commitment to continuous learning",
                     'approach' => 'direct',
                 ],
                 [
@@ -200,7 +202,7 @@ class LocalTestSeeder extends Seeder
                 ],
                 [
                     'key' => Str::random(10),
-                    'question' => 'If you noticed a team member\'s code introducing a potential security vulnerability, how would you address it?',
+                    'question' => "If you noticed a team member's code introducing a potential security vulnerability, how would you address it?",
                     'description' => 'Assess communication skills and security awareness',
                     'approach' => 'indirect',
                 ],
@@ -218,8 +220,8 @@ class LocalTestSeeder extends Seeder
                 ],
                 [
                     'key' => Str::random(10),
-                    'question' => 'Do you have any questions about NexGen Technologies or the role we haven\'t covered yet?',
-                    'description' => 'Evaluate candidate\'s preparation and genuine interest in the position',
+                    'question' => "Do you have any questions about NexGen Technologies or the role we haven't covered yet?",
+                    'description' => "Evaluate candidate's preparation and genuine interest in the position",
                     'approach' => 'direct',
                 ],
             ],

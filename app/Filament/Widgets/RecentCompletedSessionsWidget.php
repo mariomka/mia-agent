@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Widgets;
 
 use App\Enums\InterviewSessionStatus;
@@ -9,11 +11,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model;
+use Override;
 
-class RecentCompletedSessionsWidget extends BaseWidget
+final class RecentCompletedSessionsWidget extends BaseWidget
 {
+    #[Override]
     protected static ?int $sort = 3;
 
+    #[Override]
     protected int|string|array $columnSpan = 'full';
 
     public function table(Table $table): Table

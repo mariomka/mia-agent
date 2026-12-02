@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Enums\InterviewSessionStatus;
@@ -11,24 +13,20 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class InterviewController extends Controller
+final class InterviewController
 {
     public function __invoke(Request $request, Interview $interview): Response
     {
-        if (! Auth::check() && $interview->status === InterviewStatus::Draft) {
-            abort(404);
-        }
+        abort_if(! Auth::check() && $interview->status === InterviewStatus::Draft, 404);
 
-        if ($interview->status === InterviewStatus::Completed) {
-            abort(404);
-        }
+        abort_if($interview->status === InterviewStatus::Completed, 404);
 
         $interviewSessionKey = "interview_{$interview->id}_session_id";
 
         $sessionId = $request->session()->get($interviewSessionKey);
 
         if ($sessionId) {
-            $session = InterviewSession::find($sessionId);
+            $session = InterviewSession::query()->find($sessionId);
 
             if ($session === null) {
                 $sessionId = null;
@@ -36,7 +34,7 @@ class InterviewController extends Controller
         }
 
         if ($sessionId === null) {
-            $session = InterviewSession::create([
+            $session = InterviewSession::query()->create([
                 'interview_id' => $interview->id,
                 // Ensure default values are set if creating
                 'messages' => [],
@@ -71,14 +69,6 @@ class InterviewController extends Controller
             'sessionId' => $session->id, // Use the definitive session ID
             'messages' => $messages,
             'is_finished' => $session->status !== InterviewSessionStatus::inProgress,
-        ]);
-    }
-
-    public static function generateUrl(Interview $interview, ?array $params = []): string
-    {
-        return route('interview', [
-            'interview' => $interview,
-            ...$params,
         ]);
     }
 }
