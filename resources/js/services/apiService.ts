@@ -77,6 +77,15 @@ export async function streamChat(
       if (event) {
         onEvent(event)
       }
+
+      // The server keeps the connection open while it summarizes the interview; the turn is already over.
+      const isFinished = event?.type === 'finished'
+
+      if (isFinished) {
+        await reader.cancel()
+
+        return
+      }
     }
   }
 

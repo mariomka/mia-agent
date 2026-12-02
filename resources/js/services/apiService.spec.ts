@@ -58,6 +58,19 @@ describe('streamChat', () => {
     expect(events).toEqual([{ type: 'message', text: 'Welcome' }, { type: 'delta', text: 'Hi' }, { type: 'finished' }])
   })
 
+  it('stops reading once the interview is finished even if the connection stays open', async () => {
+    const encoder = new TextEncoder()
+    const openBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"type":"message","text":"Bye"}\n\ndata: {"type":"finished"}\n\n'))
+      },
+    })
+
+    const events = await collect(new Response(openBody, { status: 200 }))
+
+    expect(events).toEqual([{ type: 'message', text: 'Bye' }, { type: 'finished' }])
+  })
+
   it('joins events split across chunks', async () => {
     const events = await collect(streamResponse(['data: {"type":"del', 'ta","text":"Hel', 'lo"}\n', '\n']))
 
