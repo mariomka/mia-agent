@@ -17,7 +17,7 @@ setup:
 
 # Run the dev processes (server, queue, logs, vite)
 dev:
-  composer dev
+  php artisan dev
 
 # Run an artisan command
 artisan *args:
