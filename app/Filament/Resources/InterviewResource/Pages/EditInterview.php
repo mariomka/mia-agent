@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\InterviewResource\Pages;
 
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use App\Filament\Resources\InterviewResource;
 use App\Http\Controllers\InterviewController;
 use Filament\Actions;
@@ -14,13 +16,13 @@ class EditInterview extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\Action::make('open_interview')
+            Action::make('open_interview')
                 ->label('Open Interview')
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('success')
                 ->url(fn () => InterviewController::generateUrl($this->record))
                 ->openUrlInNewTab(),
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 

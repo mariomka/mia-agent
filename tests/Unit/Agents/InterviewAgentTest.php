@@ -7,7 +7,7 @@ use App\Models\InterviewSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Prism\Prism\Enums\FinishReason;
-use Prism\Prism\Prism;
+use Prism\Prism\Facades\Prism;
 use Prism\Prism\Structured\Response as StructuredResponse;
 use Prism\Prism\ValueObjects\Meta;
 use Prism\Prism\ValueObjects\Usage;
@@ -30,7 +30,6 @@ test('chat method returns structured response', function () {
     ];
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -77,7 +76,6 @@ test('chat method handles interview completion', function () {
     ];
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -115,7 +113,6 @@ test('chat method calculates cost correctly', function () {
     // Create fake structured response
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode([]),
         structured: [],
         finishReason: FinishReason::Stop,
@@ -149,7 +146,6 @@ test('chat method accumulates tokens and cost across multiple calls', function (
     // First call - 1000 input tokens, 500 output tokens
     $fakeResponse1 = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode([]),
         structured: [],
         finishReason: FinishReason::Stop,
@@ -161,7 +157,6 @@ test('chat method accumulates tokens and cost across multiple calls', function (
     // Second call - 800 input tokens, 400 output tokens
     $fakeResponse2 = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode([]),
         structured: [],
         finishReason: FinishReason::Stop,
@@ -217,7 +212,6 @@ test('chat method updates session with messages and result when completed', func
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -264,7 +258,6 @@ test('chat method stores messages in session', function () {
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -305,7 +298,6 @@ test('chat method does not add empty user messages to history', function () {
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -350,7 +342,6 @@ test('chat method limits output to maximum of two messages per turn', function (
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -412,7 +403,6 @@ test('chat method uses goodbye message for final interaction if defined', functi
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -462,7 +452,6 @@ test('chat method uses custom welcome message for first interaction', closure: f
     $assistantMessage = 'This response should follow the welcome message.';
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode([
             'messages' => [$assistantMessage],
             'finished' => false
@@ -513,7 +502,6 @@ test('chat method uses custom goodbye message for last interaction', closure: fu
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode([
             'messages' => ['Not used message.'],
             'finished' => true
@@ -578,7 +566,6 @@ test('turnsExhausted flag is set correctly when maximum turns are reached', func
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -652,7 +639,6 @@ test('disabled topics are filtered out from system prompt', function () {
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,
@@ -729,7 +715,6 @@ test('max turns calculation only considers enabled topics', function () {
 
     $fakeResponse = new StructuredResponse(
         steps: collect([]),
-        responseMessages: collect([]),
         text: json_encode($response),
         structured: $response,
         finishReason: FinishReason::Stop,

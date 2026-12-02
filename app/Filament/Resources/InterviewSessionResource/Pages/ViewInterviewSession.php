@@ -2,11 +2,16 @@
 
 namespace App\Filament\Resources\InterviewSessionResource\Pages;
 
+use Filament\Actions\DeleteAction;
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Infolists\Components\TextEntry;
 use App\Enums\InterviewSessionStatus;
 use App\Filament\Resources\InterviewSessionResource;
 use Filament\Actions;
 use Filament\Infolists;
-use Filament\Infolists\Infolist;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewInterviewSession extends ViewRecord
@@ -16,31 +21,31 @@ class ViewInterviewSession extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 
-    public function infolist(Infolist $infolist): Infolist
+    public function infolist(Schema $schema): Schema
     {
-        return $infolist
-            ->schema([
-                Infolists\Components\Grid::make(3)
+        return $schema
+            ->components([
+                Grid::make(3)
                     ->schema([
                         // Left column (wider - 75%)
-                        Infolists\Components\Group::make()
+                        Group::make()
                             ->schema([
-                                Infolists\Components\Section::make('Summary')
+                                Section::make('Summary')
                                     ->schema([
-                                        Infolists\Components\TextEntry::make('summary')
+                                        TextEntry::make('summary')
                                             ->label('')
                                             ->default('*No summary available*')
                                             ->markdown()
                                             ->columnSpanFull(),
                                     ]),
 
-                                Infolists\Components\Section::make('Topics')
+                                Section::make('Topics')
                                     ->schema([
-                                        Infolists\Components\TextEntry::make('topics_markdown')
+                                        TextEntry::make('topics_markdown')
                                             ->label('')
                                             ->state(function ($record) {
                                                 if (!$record->topics || !is_array($record->topics)) {
@@ -84,9 +89,9 @@ class ViewInterviewSession extends ViewRecord
                                             ->columnSpanFull(),
                                     ]),
 
-                                Infolists\Components\Section::make('Conversation')
+                                Section::make('Conversation')
                                     ->schema([
-                                        Infolists\Components\TextEntry::make('messages_markdown')
+                                        TextEntry::make('messages_markdown')
                                             ->label('')
                                             ->state(function ($record) {
                                                 if (!$record->messages || !is_array($record->messages)) {
@@ -118,17 +123,17 @@ class ViewInterviewSession extends ViewRecord
                             ->columnSpan(2),
 
                         // Right column (narrower - 25%)
-                        Infolists\Components\Group::make()
+                        Group::make()
                             ->schema([
-                                Infolists\Components\Section::make('Interview Session Details')
+                                Section::make('Interview Session Details')
                                     ->schema([
-                                        Infolists\Components\TextEntry::make('interview.name')
+                                        TextEntry::make('interview.name')
                                             ->label('Interview')
                                             ->url(fn ($record) => route('filament.admin.resources.interviews.view', $record->interview->id)),
-                                        Infolists\Components\TextEntry::make('session_id')
+                                        TextEntry::make('session_id')
                                             ->label('Session ID'),
 
-                                        Infolists\Components\TextEntry::make('status')
+                                        TextEntry::make('status')
                                             ->label('Status')
                                             ->badge()
                                             ->formatStateUsing(fn (InterviewSessionStatus $state): string => $state->label())
@@ -139,26 +144,26 @@ class ViewInterviewSession extends ViewRecord
                                                 'danger' => fn (InterviewSessionStatus $state): bool => $state === InterviewSessionStatus::canceled,
                                             ]),
 
-                                        Infolists\Components\TextEntry::make('created_at')
+                                        TextEntry::make('created_at')
                                             ->dateTime(),
-                                        Infolists\Components\TextEntry::make('updated_at')
+                                        TextEntry::make('updated_at')
                                             ->dateTime(),
                                     ]),
 
-                                Infolists\Components\Section::make('Usage Statistics')
+                                Section::make('Usage Statistics')
                                     ->schema([
-                                        Infolists\Components\TextEntry::make('input_tokens')
+                                        TextEntry::make('input_tokens')
                                             ->label('Input Tokens'),
-                                        Infolists\Components\TextEntry::make('output_tokens')
+                                        TextEntry::make('output_tokens')
                                             ->label('Output Tokens'),
-                                        Infolists\Components\TextEntry::make('cost')
+                                        TextEntry::make('cost')
                                             ->label('Total Cost')
                                             ->money('USD'),
                                     ]),
 
-                                Infolists\Components\Section::make('Query Parameters')
+                                Section::make('Query Parameters')
                                     ->schema([
-                                        Infolists\Components\TextEntry::make('metadata_formatted')
+                                        TextEntry::make('metadata_formatted')
                                             ->label('')
                                             ->state(function ($record) {
                                                 if (!$record->metadata || !is_array($record->metadata) ||

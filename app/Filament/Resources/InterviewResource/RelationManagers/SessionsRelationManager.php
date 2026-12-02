@@ -2,6 +2,10 @@
 
 namespace App\Filament\Resources\InterviewResource\RelationManagers;
 
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\Filter;
+use Filament\Forms\Components\DatePicker;
 use App\Enums\InterviewSessionStatus;
 use App\Filament\Resources\InterviewSessionResource;
 use Filament\Forms;
@@ -25,10 +29,10 @@ class SessionsRelationManager extends RelationManager
                 fn (Model $record): string => InterviewSessionResource::getUrl('view', ['record' => $record])
             )
             ->columns([
-                Tables\Columns\TextColumn::make('id')
+                TextColumn::make('id')
                     ->searchable(),
 
-                Tables\Columns\TextColumn::make('status')
+                TextColumn::make('status')
                     ->label('Status')
                     ->badge()
                     ->formatStateUsing(fn (InterviewSessionStatus $state): string => $state->label())
@@ -40,24 +44,24 @@ class SessionsRelationManager extends RelationManager
                     ]),
 
 
-                Tables\Columns\TextColumn::make('summary')
+                TextColumn::make('summary')
                     ->limit(50)
                     ->searchable(),
 
-                Tables\Columns\TextColumn::make('created_at')
+                TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('status')
+                SelectFilter::make('status')
                     ->label('Status')
                     ->options(InterviewSessionStatus::toArray())
                     ->multiple(),
 
-                Tables\Filters\Filter::make('created_at')
+                Filter::make('created_at')
                     ->form([
-                        Forms\Components\DatePicker::make('created_from'),
-                        Forms\Components\DatePicker::make('created_until'),
+                        DatePicker::make('created_from'),
+                        DatePicker::make('created_until'),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query

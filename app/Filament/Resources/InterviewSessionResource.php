@@ -2,6 +2,15 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\Filter;
+use Filament\Forms\Components\DatePicker;
+use Filament\Actions\ViewAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use App\Filament\Resources\InterviewSessionResource\Pages\ListInterviewSessions;
+use App\Filament\Resources\InterviewSessionResource\Pages\ViewInterviewSession;
 use App\Enums\InterviewSessionStatus;
 use App\Filament\Resources\InterviewSessionResource\Pages;
 use App\Models\InterviewSession;
@@ -15,7 +24,7 @@ class InterviewSessionResource extends Resource
 {
     protected static ?string $model = InterviewSession::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-left-right';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
     protected static ?string $navigationLabel = 'Interview Sessions';
 
@@ -30,11 +39,11 @@ class InterviewSessionResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('id')
+                TextColumn::make('id')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                Tables\Columns\TextColumn::make('status')
+                TextColumn::make('status')
                     ->label('Status')
                     ->badge()
                     ->formatStateUsing(fn (InterviewSessionStatus $state): string => $state->label())
@@ -45,40 +54,40 @@ class InterviewSessionResource extends Resource
                         'danger' => fn (InterviewSessionStatus $state): bool => $state === InterviewSessionStatus::canceled,
                     ]),
 
-                Tables\Columns\TextColumn::make('interview.name')
+                TextColumn::make('interview.name')
                     ->label('Interview')
                     ->sortable()
                     ->searchable(),
 
-                Tables\Columns\TextColumn::make('summary')
+                TextColumn::make('summary')
                     ->limit(50)
                     ->searchable()
                     ->default('n/a'),
 
-                Tables\Columns\TextColumn::make('created_at')
+                TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('updated_at')
+                TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('interview')
+                SelectFilter::make('interview')
                     ->relationship('interview', 'name')
                     ->searchable()
                     ->preload(),
 
-                Tables\Filters\SelectFilter::make('status')
+                SelectFilter::make('status')
                     ->label('Status')
                     ->options(InterviewSessionStatus::toArray())
                     ->multiple(),
 
-                Tables\Filters\Filter::make('created_at')
+                Filter::make('created_at')
                     ->form([
-                        Forms\Components\DatePicker::make('created_from'),
-                        Forms\Components\DatePicker::make('created_until'),
+                        DatePicker::make('created_from'),
+                        DatePicker::make('created_until'),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
@@ -92,13 +101,13 @@ class InterviewSessionResource extends Resource
                             );
                     }),
             ])
-            ->actions([
-                Tables\Actions\ViewAction::make()
+            ->recordActions([
+                ViewAction::make()
                     ->label(''),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->defaultSort('created_at', 'desc');
@@ -114,8 +123,8 @@ class InterviewSessionResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListInterviewSessions::route('/'),
-            'view' => Pages\ViewInterviewSession::route('/{record}'),
+            'index' => ListInterviewSessions::route('/'),
+            'view' => ViewInterviewSession::route('/{record}'),
         ];
     }
 }

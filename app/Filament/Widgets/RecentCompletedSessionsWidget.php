@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use Filament\Tables\Columns\TextColumn;
 use App\Enums\InterviewSessionStatus;
 use App\Filament\Resources\InterviewSessionResource;
 use App\Models\InterviewSession;
@@ -33,7 +34,7 @@ class RecentCompletedSessionsWidget extends BaseWidget
                 fn (Model $record): string => InterviewSessionResource::getUrl('view', ['record' => $record])
             )
             ->columns([
-                Tables\Columns\TextColumn::make('status')
+                TextColumn::make('status')
                     ->label('Status')
                     ->badge()
                     ->formatStateUsing(fn (InterviewSessionStatus $state): string => $state->label())
@@ -44,15 +45,15 @@ class RecentCompletedSessionsWidget extends BaseWidget
                         'danger' => fn (InterviewSessionStatus $state): bool => $state === InterviewSessionStatus::canceled,
                     ]),
 
-                Tables\Columns\TextColumn::make('interview.name')
+                TextColumn::make('interview.name')
                     ->label('Interview')
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('summary')
+                TextColumn::make('summary')
                     ->limit(50)
                     ->default('n/a'),
 
-                Tables\Columns\TextColumn::make('created_at')
+                TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),
             ])
