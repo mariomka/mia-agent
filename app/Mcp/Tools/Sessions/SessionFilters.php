@@ -67,7 +67,7 @@ final class SessionFilters
         }
 
         if (is_string($createdFrom)) {
-            $query->where('created_at', '>=', Date::parse($createdFrom));
+            $query->where('created_at', '>=', self::instant($createdFrom));
         }
 
         if (is_string($createdTo)) {
@@ -84,11 +84,18 @@ final class SessionFilters
         return $query;
     }
 
+    /**
+     * Timestamps are stored in UTC and bound without an offset, so a value sent with one must be moved to UTC first.
+     */
+    private static function instant(string $value): CarbonInterface
+    {
+        return Date::parse($value)->utc();
+    }
+
     private static function endOf(string $value): CarbonInterface
     {
         $isDateOnly = preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1;
-        $date = Date::parse($value);
 
-        return $isDateOnly ? $date->endOfDay() : $date;
+        return $isDateOnly ? Date::parse($value)->endOfDay() : self::instant($value);
     }
 }

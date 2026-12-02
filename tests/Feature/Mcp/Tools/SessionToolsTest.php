@@ -55,6 +55,17 @@ describe('search-sessions', function (): void {
         expect(foundIds($response))->toBe([$newer->id, $older->id]);
     });
 
+    it('honors the UTC offset of a date-time filter', function (): void {
+        $session = InterviewSession::factory()->create(['created_at' => '2026-12-02 09:00:00']);
+
+        $fromBeforeIt = searchSessions(['created_from' => '2026-12-02T10:00:00+02:00'])->assertStructuredContentPath('total', 1);
+        searchSessions(['created_from' => '2026-12-02T11:30:00+02:00'])->assertStructuredContentPath('total', 0);
+        searchSessions(['created_to' => '2026-12-02T10:30:00+02:00'])->assertStructuredContentPath('total', 0);
+        searchSessions(['created_to' => '2026-12-02T09:30:00Z'])->assertStructuredContentPath('total', 1);
+
+        expect(foundIds($fromBeforeIt))->toBe([$session->id]);
+    });
+
     it('filters by the query parameters of the link', function (): void {
         $tagged = InterviewSession::factory()->create(['metadata' => ['query_parameters' => ['user_id' => '42', 'campaign' => 'spring']]]);
         InterviewSession::factory()->create(['metadata' => ['query_parameters' => ['user_id' => '7', 'campaign' => 'spring']]]);

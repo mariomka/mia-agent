@@ -79,6 +79,21 @@ it('narrows the report to the sessions of a link and a date range', function ():
         ->assertStructuredContentPaths(['sessions.total' => 1, 'cost.total' => 1]);
 });
 
+it('honors the UTC offset of a date-time filter', function (): void {
+    $interview = reportInterview();
+    InterviewSession::factory()->for($interview)->create(['created_at' => '2026-12-02 09:00:00']);
+
+    MiaServer::actingAs(User::factory()->create())
+        ->tool(GetInterviewReport::class, ['interview_id' => $interview->id, 'created_to' => '2026-12-02T10:30:00+02:00'])
+        ->assertOk()
+        ->assertStructuredContentPath('sessions.total', 0);
+
+    MiaServer::actingAs(User::factory()->create())
+        ->tool(GetInterviewReport::class, ['interview_id' => $interview->id, 'created_from' => '2026-12-02T10:30:00+02:00'])
+        ->assertOk()
+        ->assertStructuredContentPath('sessions.total', 1);
+});
+
 it('flags a report that leaves out older sessions', function (): void {
     $interview = reportInterview();
     InterviewSession::factory()->for($interview)->count(GetInterviewReport::MAX_SESSIONS + 1)->create();
