@@ -62,3 +62,8 @@ check-migrations:
 check-types:
   CHECK_PROCESSES={{check_processes}} {{php}} vendor/bin/phpstan --memory-limit=2G
   npm run types:check
+
+# Regenerate the Laravel Boost guidelines, skills and MCP config, then point their commands at just recipes
+boost:
+  php artisan boost:update --ansi
+  scripts/fix-boost-commands.sh
