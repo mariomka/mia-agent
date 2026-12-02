@@ -136,3 +136,59 @@ it('does not process recent sessions', function (): void {
     // Assert that the session status is still IN_PROGRESS
     expect($session->status)->toBe(InterviewSessionStatus::inProgress);
 });
+
+it('summarizes a finished session whose deferred summary failed and keeps its status', function (InterviewSessionStatus $status): void {
+    InterviewSummarizer::fake([['summary' => 'Retried summary', 'topics' => []]]);
+    $session = InterviewSession::factory()->create([
+        'messages' => [
+            ['type' => 'assistant', 'content' => 'How do you use it?'],
+            ['type' => 'user', 'content' => 'Daily, at work'],
+        ],
+        'status' => $status,
+    ]);
+    $this->travel(11)->minutes();
+
+    $this->artisan('interview:process-stale')
+        ->assertSuccessful()
+        ->expectsOutput('Found 1 finished interview sessions without a summary.');
+
+    $session->refresh();
+    expect($session->status)->toBe($status)
+        ->and($session->summary)->toBe('Retried summary');
+})->with([InterviewSessionStatus::completed, InterviewSessionStatus::partiallyCompleted]);
+
+it('leaves a just finished session to its deferred summary', function (): void {
+    InterviewSummarizer::fake();
+    $session = InterviewSession::factory()->create([
+        'messages' => [['type' => 'user', 'content' => 'Daily, at work']],
+        'status' => InterviewSessionStatus::completed,
+    ]);
+    $this->travel(9)->minutes();
+
+    $this->artisan('interview:process-stale')
+        ->assertSuccessful()
+        ->expectsOutput('Found 0 finished interview sessions without a summary.');
+
+    expect($session->refresh()->summary)->toBeNull();
+    InterviewSummarizer::assertNeverPrompted();
+});
+
+it('does not summarize finished sessions that have a summary or no participant messages', function (): void {
+    InterviewSummarizer::fake();
+    InterviewSession::factory()->create([
+        'messages' => [['type' => 'user', 'content' => 'Daily, at work']],
+        'status' => InterviewSessionStatus::completed,
+        'summary' => 'Existing summary',
+    ]);
+    InterviewSession::factory()->create([
+        'messages' => [['type' => 'assistant', 'content' => 'How do you use it?']],
+        'status' => InterviewSessionStatus::completed,
+    ]);
+    $this->travel(3)->hours();
+
+    $this->artisan('interview:process-stale')
+        ->assertSuccessful()
+        ->expectsOutput('Found 0 finished interview sessions without a summary.');
+
+    InterviewSummarizer::assertNeverPrompted();
+});

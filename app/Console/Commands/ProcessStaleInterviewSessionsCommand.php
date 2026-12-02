@@ -12,7 +12,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 
-#[Description('Process interview sessions that have not been updated for more than two hours')]
+#[Description('Process interview sessions that have not been updated for more than two hours and summarize finished sessions that lack a summary')]
 #[Signature('interview:process-stale')]
 final class ProcessStaleInterviewSessionsCommand extends Command
 {
@@ -35,7 +35,33 @@ final class ProcessStaleInterviewSessionsCommand extends Command
 
         $this->info('Stale interview sessions processed successfully.');
 
+        $this->summarizeFinishedSessions($summarizeInterviewSession);
+
         return Command::SUCCESS;
+    }
+
+    /**
+     * Retries the summary of finished sessions whose deferred summary failed, keeping their status.
+     */
+    private function summarizeFinishedSessions(SummarizeInterviewSession $summarizeInterviewSession): void
+    {
+        // Leaves time for the summary deferred at the end of the last turn to finish first.
+        $tenMinutesAgo = Date::now()->subMinutes(10);
+
+        $unsummarizedSessions = InterviewSession::query()
+            ->whereIn('status', [InterviewSessionStatus::completed, InterviewSessionStatus::partiallyCompleted])
+            ->whereNull('summary')
+            ->where('updated_at', '<', $tenMinutesAgo)
+            ->get()
+            ->filter(fn (InterviewSession $session): bool => $this->hasUserMessages($session));
+
+        $this->info("Found {$unsummarizedSessions->count()} finished interview sessions without a summary.");
+
+        foreach ($unsummarizedSessions as $session) {
+            $this->info("Summarizing finished session: {$session->id}");
+
+            $summarizeInterviewSession->handle($session);
+        }
     }
 
     /**
