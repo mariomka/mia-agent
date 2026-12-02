@@ -17,8 +17,18 @@ use Prism\Prism\ValueObjects\Messages\UserMessage;
 
 use function view;
 
+/**
+ * @phpstan-import-type SessionTopic from InterviewSession
+ *
+ * @phpstan-type AgentResult array{summary: string|null, topics: list<SessionTopic>|null}
+ * @phpstan-type AgentOutput array{messages: list<string>, finished: bool, result: AgentResult|null}
+ * @phpstan-type ConversationMessage UserMessage|AssistantMessage
+ */
 final class InterviewAgent
 {
+    /**
+     * @return AgentOutput|array{summary: string|null, topics: list<SessionTopic>}
+     */
     public function chat(string $sessionId, string $message, Interview $interview, bool $isStaleSession = false): array
     {
         $topicSchema = new ObjectSchema(
@@ -91,16 +101,19 @@ final class InterviewAgent
         $turnCount = $this->calculateTurnCount($messages);
 
         // Filter out disabled topics
-        $enabledTopics = array_values(array_filter($interview->topics, fn (array $topic): bool => $topic['enabled'] === true));
+        $enabledTopics = array_values(array_filter($interview->topics ?? [], fn (array $topic): bool => $topic['enabled']));
 
         $maxTurns = count($enabledTopics) * 5;
 
         // Check if we've reached the turn limit
         $reachedTurnLimit = $turnCount >= $maxTurns;
 
+        $welcomeMessage = (string) $interview->welcome_message;
+        $goodbyeMessage = (string) $interview->goodbye_message;
+
         if ($isFirstMessage && $hasCustomWelcomeMessage) {
             // For the first interaction in a new session, use the welcome message
-            $messages[] = new AssistantMessage($interview->welcome_message);
+            $messages[] = new AssistantMessage($welcomeMessage);
             $this->saveMessages($sessionId, $messages, $interview, 0, 0, 0);
         }
 
@@ -123,8 +136,8 @@ final class InterviewAgent
             'isStaleSession' => $isStaleSession,
         ]);
 
-        $providerName = config('agent.provider');
-        $modelName = config('agent.model');
+        $providerName = config()->string('agent.provider');
+        $modelName = config()->string('agent.model');
 
         $response = Prism::structured()
             ->using($providerName, $modelName)
@@ -134,11 +147,11 @@ final class InterviewAgent
             ->withClientRetry(3)
             ->asStructured();
 
-        $output = $response->structured ?? [];
+        $output = $this->parseOutput($response->structured);
 
         // Get token usage from the response
-        $inputTokens = $response->usage->promptTokens ?? 0;
-        $outputTokens = $response->usage->completionTokens ?? 0;
+        $inputTokens = $response->usage->promptTokens;
+        $outputTokens = $response->usage->completionTokens;
 
         // Calculate cost based on token usage and configuration
         $cost = $this->calculateCost($inputTokens, $outputTokens);
@@ -152,32 +165,22 @@ final class InterviewAgent
             ];
         }
 
-        // For normal sessions, process the output as before
-        $finished = ! empty($output['finished']) && $output['finished'] === true;
+        $finished = $output['finished'];
 
         if ($finished && $hasCustomGoodbyeMessage) {
-            $output['messages'] = [$interview->goodbye_message];
+            $output['messages'] = [$goodbyeMessage];
         }
 
-        // Create a filtered version of the messages
-        $filteredMessages = [];
-        if (! empty($output['messages'])) {
-            // Filter out empty messages
-            $filteredMessages = array_values(
-                array_filter($output['messages'], fn ($msg): bool => ! empty(mb_trim($msg)))
-            );
+        // Filter out empty messages and limit to a maximum of 2 messages as per system prompt
+        $nonEmptyMessages = array_filter($output['messages'], fn (string $msg): bool => mb_trim($msg) !== '');
+        $filteredMessages = array_slice(array_values($nonEmptyMessages), 0, 2);
 
-            // Limit to maximum of 2 messages as per system prompt
-            $filteredMessages = array_slice($filteredMessages, 0, 2);
-
-            // Store each non-empty message in the conversation history
-            foreach ($filteredMessages as $messageContent) {
-                $messages[] = new AssistantMessage($messageContent);
-            }
+        foreach ($filteredMessages as $messageContent) {
+            $messages[] = new AssistantMessage($messageContent);
         }
 
         $output['messages'] = [
-            ...$isFirstMessage && $hasCustomWelcomeMessage ? [$interview->welcome_message] : [],
+            ...$isFirstMessage && $hasCustomWelcomeMessage ? [$welcomeMessage] : [],
             ...$filteredMessages,
         ];
 
@@ -201,13 +204,13 @@ final class InterviewAgent
      * Calculate the number of turns in the conversation based on message history
      * A turn consists of a user message followed by one or more assistant messages
      *
-     * @param  array  $messages  Array of messages in the conversation
+     * @param  list<ConversationMessage>  $messages  Array of messages in the conversation
      * @return int The number of turns
      */
     private function calculateTurnCount(array $messages): int
     {
         return
-            count(array_filter($messages, fn ($message): bool => $message instanceof UserMessage))
+            count(array_filter($messages, fn (UserMessage|AssistantMessage $message): bool => $message instanceof UserMessage))
             + 1; // the current turn
     }
 
@@ -220,8 +223,8 @@ final class InterviewAgent
      */
     private function calculateCost(int $inputTokens, int $outputTokens): float
     {
-        $inputPrice = config('agent.pricing.input');
-        $outputPrice = config('agent.pricing.output');
+        $inputPrice = config()->float('agent.pricing.input');
+        $outputPrice = config()->float('agent.pricing.output');
 
         // Calculate cost (convert from per million tokens to per token)
         $inputCost = ($inputTokens / 1_000_000) * $inputPrice;
@@ -230,10 +233,60 @@ final class InterviewAgent
         return $inputCost + $outputCost;
     }
 
+    /**
+     * @param  array<array-key, mixed>|null  $structured
+     * @return AgentOutput
+     */
+    private function parseOutput(?array $structured): array
+    {
+        $rawMessages = $structured['messages'] ?? [];
+        $messages = is_array($rawMessages) ? array_values(array_filter($rawMessages, is_string(...))) : [];
+        $finished = ($structured['finished'] ?? false) === true;
+        $rawResult = $structured['result'] ?? null;
+
+        $result = null;
+        if (is_array($rawResult)) {
+            $summary = $rawResult['summary'] ?? null;
+            $topics = $rawResult['topics'] ?? null;
+            $result = [
+                'summary' => is_string($summary) ? $summary : null,
+                'topics' => is_array($topics) ? $this->parseTopics($topics) : null,
+            ];
+        }
+
+        return ['messages' => $messages, 'finished' => $finished, 'result' => $result];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $topics
+     * @return list<SessionTopic>
+     */
+    private function parseTopics(array $topics): array
+    {
+        $parsedTopics = [];
+
+        foreach ($topics as $topic) {
+            $isValidTopic = is_array($topic) && is_string($topic['key'] ?? null) && is_array($topic['messages'] ?? null);
+            if (! $isValidTopic) {
+                continue;
+            }
+
+            $parsedTopics[] = [
+                'key' => $topic['key'],
+                'messages' => array_values(array_filter($topic['messages'], is_string(...))),
+            ];
+        }
+
+        return $parsedTopics;
+    }
+
+    /**
+     * @return list<ConversationMessage>
+     */
     private function loadPreviousMessages(string $sessionId): array
     {
         $session = InterviewSession::query()->where('id', $sessionId)->first();
-        $cachedMessages = $session ? $session->messages : [];
+        $cachedMessages = $session->messages ?? [];
         $messages = [];
 
         foreach ($cachedMessages as $message) {
@@ -246,6 +299,9 @@ final class InterviewAgent
         return $messages;
     }
 
+    /**
+     * @param  list<ConversationMessage>  $messages
+     */
     private function saveMessages(
         string $sessionId,
         array $messages,
@@ -258,10 +314,7 @@ final class InterviewAgent
 
         foreach ($messages as $message) {
             $cachedMessages[] = [
-                'type' => match ($message::class) {
-                    UserMessage::class => 'user',
-                    AssistantMessage::class => 'assistant',
-                },
+                'type' => $message instanceof UserMessage ? 'user' : 'assistant',
                 'content' => $message->content,
             ];
         }
@@ -269,9 +322,9 @@ final class InterviewAgent
         // Get current session to accumulate token counts
         $session = InterviewSession::query()->where('id', $sessionId)->first();
 
-        $currentInputTokens = ($session ? $session->input_tokens : 0) + $inputTokens;
-        $currentOutputTokens = ($session ? $session->output_tokens : 0) + $outputTokens;
-        $currentCost = ($session ? $session->cost : 0) + $cost;
+        $currentInputTokens = ($session->input_tokens ?? 0) + $inputTokens;
+        $currentOutputTokens = ($session->output_tokens ?? 0) + $outputTokens;
+        $currentCost = ($session !== null ? (float) $session->cost : 0) + $cost;
 
         InterviewSession::query()->updateOrCreate(['id' => $sessionId], [
             'interview_id' => $interview->id,
@@ -282,6 +335,9 @@ final class InterviewAgent
         ]);
     }
 
+    /**
+     * @param  list<SessionTopic>|null  $topics
+     */
     private function finalizeSession(string $sessionId, ?string $summary, ?array $topics, Interview $interview): void
     {
         InterviewSession::query()->where('id', $sessionId)

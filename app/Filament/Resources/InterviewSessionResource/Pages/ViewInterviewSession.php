@@ -6,6 +6,7 @@ namespace App\Filament\Resources\InterviewSessionResource\Pages;
 
 use App\Enums\InterviewSessionStatus;
 use App\Filament\Resources\InterviewSessionResource;
+use App\Models\InterviewSession;
 use Filament\Actions\DeleteAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
@@ -42,40 +43,28 @@ final class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('topics_markdown')
                                             ->label('')
-                                            ->state(function ($record): string {
-                                                if (! $record->topics || ! is_array($record->topics)) {
+                                            ->state(function (InterviewSession $record): string {
+                                                $topics = $record->topics ?? [];
+                                                if ($topics === []) {
                                                     return '*No topics data available*';
                                                 }
 
+                                                $questionsByKey = collect($record->interview->topics ?? [])
+                                                    ->pluck('question', 'key');
+
                                                 $markdown = '';
-                                                $interviewTopics = $record->interview->topics ?? [];
 
-                                                // Create a lookup map to quickly find interview topics by key
-                                                $topicMap = [];
-                                                foreach ($interviewTopics as $topic) {
-                                                    if (isset($topic['key'])) {
-                                                        $topicMap[$topic['key']] = $topic;
-                                                    }
-                                                }
-
-                                                foreach ($record->topics as $index => $topic) {
+                                                foreach ($topics as $index => $topic) {
                                                     $markdown .= '### Topic '.($index + 1)."\n\n";
 
-                                                    $key = $topic['key'] ?? null;
+                                                    $question = $questionsByKey->get($topic['key']);
+                                                    $markdown .= is_string($question)
+                                                        ? '**Question**: '.$question."\n\n"
+                                                        : '**Key**: '.$topic['key']."\n\n";
 
-                                                    if ($key && isset($topicMap[$key]) && isset($topicMap[$key]['question'])) {
-                                                        // Display the question from the interview's topic
-                                                        $markdown .= '**Question**: '.$topicMap[$key]['question']."\n\n";
-                                                    } else {
-                                                        // Fallback to key if question isn't available
-                                                        $markdown .= '**Key**: '.($key ?? 'Unknown')."\n\n";
-                                                    }
-
-                                                    if (isset($topic['messages']) && is_array($topic['messages'])) {
-                                                        $markdown .= "**Messages**: \n\n";
-                                                        $markdown .= implode("\n\n", array_map(fn ($item): string => (string) $item, $topic['messages']));
-                                                        $markdown .= "\n\n";
-                                                    }
+                                                    $markdown .= "**Messages**: \n\n";
+                                                    $markdown .= implode("\n\n", $topic['messages']);
+                                                    $markdown .= "\n\n";
                                                 }
 
                                                 return $markdown;
@@ -88,25 +77,18 @@ final class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('messages_markdown')
                                             ->label('')
-                                            ->state(function ($record): string {
-                                                if (! $record->messages || ! is_array($record->messages)) {
+                                            ->state(function (InterviewSession $record): string {
+                                                if ($record->messages === []) {
                                                     return '*No messages available*';
                                                 }
 
                                                 $markdown = '';
 
                                                 foreach ($record->messages as $message) {
-                                                    $type = is_array($message) && isset($message['type']) ? $message['type'] : 'unknown';
-                                                    $content = is_array($message) && isset($message['content']) ? $message['content'] : json_encode($message);
+                                                    $icon = $message['type'] === 'user' ? '👤' : '🤖';
 
-                                                    $icon = match ($type) {
-                                                        'user' => '👤',
-                                                        'assistant' => '🤖',
-                                                        default => '❓',
-                                                    };
-
-                                                    $markdown .= '**'.$icon.' '.ucfirst($type)."**\n\n";
-                                                    $markdown .= $content."\n\n";
+                                                    $markdown .= '**'.$icon.' '.ucfirst($message['type'])."**\n\n";
+                                                    $markdown .= $message['content']."\n\n";
                                                 }
 
                                                 return $markdown;
@@ -124,7 +106,7 @@ final class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('interview.name')
                                             ->label('Interview')
-                                            ->url(fn ($record): string => route('filament.admin.resources.interviews.view', $record->interview->id)),
+                                            ->url(fn (InterviewSession $record): string => route('filament.admin.resources.interviews.view', $record->interview->id)),
                                         TextEntry::make('session_id')
                                             ->label('Session ID'),
 
@@ -160,20 +142,17 @@ final class ViewInterviewSession extends ViewRecord
                                     ->schema([
                                         TextEntry::make('metadata_formatted')
                                             ->label('')
-                                            ->state(function ($record): string {
-                                                if (! $record->metadata || ! is_array($record->metadata) ||
-                                                    ! isset($record->metadata['query_parameters']) ||
-                                                    ! is_array($record->metadata['query_parameters']) ||
-                                                    count($record->metadata['query_parameters']) === 0) {
+                                            ->state(function (InterviewSession $record): string {
+                                                $queryParameters = $record->metadata['query_parameters'] ?? [];
+                                                $hasQueryParameters = is_array($queryParameters) && $queryParameters !== [];
+                                                if (! $hasQueryParameters) {
                                                     return '*No query parameters available*';
                                                 }
 
-                                                $markdown = '';
-
-                                                // Display query parameters
-                                                $markdown .= "**Query Parameters:**\n\n";
-                                                foreach ($record->metadata['query_parameters'] as $key => $value) {
-                                                    $markdown .= "- **{$key}**: ".(is_array($value) ? json_encode($value) : $value)."\n";
+                                                $markdown = "**Query Parameters:**\n\n";
+                                                foreach ($queryParameters as $key => $value) {
+                                                    $formattedValue = is_scalar($value) ? (string) $value : json_encode($value);
+                                                    $markdown .= "- **{$key}**: {$formattedValue}\n";
                                                 }
 
                                                 return $markdown;

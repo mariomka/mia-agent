@@ -31,7 +31,7 @@ final class InterviewFactory extends Factory
             'interview_type' => fake()->randomElement($interviewTypes),
             'agent_name' => fake()->randomElement($agentNames),
             'language' => fake()->randomElement($languages),
-            'target_name' => fake()->catchPhrase(),
+            'target_name' => fake()->company(),
             'target_description' => fake()->paragraph(),
             'welcome_message' => '',
             'goodbye_message' => '',

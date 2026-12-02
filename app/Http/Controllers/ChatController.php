@@ -29,8 +29,8 @@ final class ChatController
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $sessionId = $request->input('sessionId');
-        $interview = Interview::query()->findOrFail($request->input('interviewId'));
+        $sessionId = $request->string('sessionId')->toString();
+        $interview = Interview::query()->findOrFail($request->string('interviewId')->toString());
 
         if (! Auth::check() && $interview->status === InterviewStatus::Draft) {
             return response()->json([
@@ -48,7 +48,7 @@ final class ChatController
             ->where('interview_id', $interview->id)
             ->first();
 
-        if ($session && $session->status !== InterviewSessionStatus::inProgress) {
+        if ($session !== null && $session->status !== InterviewSessionStatus::inProgress) {
             return response()->json([
                 'error' => 'This interview is already completed and cannot accept new messages.',
                 'finished' => true,
@@ -58,7 +58,7 @@ final class ChatController
         // Use empty string if chatInput is not provided (for initialization)
         // Empty messages will be treated specially in the InterviewAgent
         // and won't be added to message history
-        $chatInput = $request->input('chatInput', '');
+        $chatInput = $request->string('chatInput')->toString();
 
         $output = $interviewAgent->chat(
             sessionId: $sessionId,

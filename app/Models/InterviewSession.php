@@ -5,13 +5,33 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\InterviewSessionStatus;
+use Database\Factories\InterviewSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Override;
 
+/**
+ * @phpstan-type SessionMessage array{type: 'user'|'assistant', content: string}
+ * @phpstan-type SessionTopic array{key: string, messages: list<string>}
+ *
+ * @property string $id
+ * @property string $interview_id
+ * @property list<SessionMessage> $messages
+ * @property string|null $summary
+ * @property list<SessionTopic>|null $topics
+ * @property array<string, mixed>|null $metadata
+ * @property InterviewSessionStatus $status
+ * @property int $input_tokens
+ * @property int $output_tokens
+ * @property numeric-string $cost
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Interview $interview
+ */
 #[Fillable([
     'interview_id',
     'messages',
@@ -25,7 +45,9 @@ use Override;
 ])]
 final class InterviewSession extends Model
 {
+    /** @use HasFactory<InterviewSessionFactory> */
     use HasFactory;
+
     use HasUuids;
 
     /**
@@ -37,7 +59,7 @@ final class InterviewSession extends Model
     public $timestamps = true;
 
     /**
-     * Get the interview that owns the session.
+     * @return BelongsTo<Interview, $this>
      */
     public function interview(): BelongsTo
     {

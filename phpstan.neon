@@ -17,3 +17,13 @@ parameters:
     level: max
 
     tmpDir: /tmp/phpstan
+
+    ignoreErrors:
+        # Historical data migration: it defends against legacy `topics` payloads that predate the typed model shape.
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - isset.offset
+                - if.alwaysFalse
+                - if.alwaysTrue
+            path: database/migrations/2025_05_16_094811_enable_all_existing_topics.php

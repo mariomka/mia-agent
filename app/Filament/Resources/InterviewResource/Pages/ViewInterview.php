@@ -6,6 +6,7 @@ namespace App\Filament\Resources\InterviewResource\Pages;
 
 use App\Enums\InterviewStatus;
 use App\Filament\Resources\InterviewResource;
+use App\Models\Interview;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -22,6 +23,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Override;
 
 final class ViewInterview extends ViewRecord
@@ -66,28 +68,20 @@ final class ViewInterview extends ViewRecord
                                     ->schema([
                                         TextEntry::make('topics_formatted')
                                             ->label('')
-                                            ->state(function ($record): string {
-                                                if (! $record->topics || ! is_array($record->topics)) {
+                                            ->state(function (Interview $record): string {
+                                                $topics = $record->topics ?? [];
+                                                if ($topics === []) {
                                                     return '*No topics available*';
                                                 }
 
                                                 $markdown = '';
 
-                                                foreach ($record->topics as $index => $topic) {
-                                                    $status = isset($topic['enabled']) && $topic['enabled'] === true ? '' : ' (disabled)';
+                                                foreach ($topics as $index => $topic) {
+                                                    $status = $topic['enabled'] ? '' : ' (disabled)';
                                                     $markdown .= '### Topic '.($index + 1).$status."\n\n";
-
-                                                    if (isset($topic['question'])) {
-                                                        $markdown .= '**Question**: '.$topic['question']."\n\n";
-                                                    }
-
-                                                    if (isset($topic['description'])) {
-                                                        $markdown .= '**Description**: '.$topic['description']."\n\n";
-                                                    }
-
-                                                    if (isset($topic['approach'])) {
-                                                        $markdown .= '**Approach**: '.ucfirst($topic['approach'])."\n\n";
-                                                    }
+                                                    $markdown .= '**Question**: '.$topic['question']."\n\n";
+                                                    $markdown .= '**Description**: '.$topic['description']."\n\n";
+                                                    $markdown .= '**Approach**: '.ucfirst($topic['approach'])."\n\n";
                                                 }
 
                                                 return $markdown;
@@ -126,11 +120,11 @@ final class ViewInterview extends ViewRecord
                                     ->schema([
                                         TextEntry::make('sessions_count')
                                             ->label('Total Sessions')
-                                            ->state(fn ($record) => $record->sessions->count()),
+                                            ->state(fn (Interview $record): int => $record->sessions->count()),
 
                                         TextEntry::make('total_cost')
                                             ->label('Total Cost')
-                                            ->state(fn ($record) => $record->sessions->sum('cost'))
+                                            ->state(fn (Interview $record): mixed => $record->sessions->sum('cost'))
                                             ->money('USD'),
                                     ]),
 
@@ -170,15 +164,17 @@ final class ViewInterview extends ViewRecord
                                 ->icon('heroicon-o-arrow-top-right-on-square')
                                 ->tooltip('Open')
                                 ->color('gray')
-                                ->url(fn (Get $get): string => $this->generateUrl($get('query_params') ?? []))
+                                ->url(fn (Get $get): string => $this->generateUrl($get('query_params')))
                                 ->openUrlInNewTab()
                         )
                         ->content(function (Get $get): HtmlString {
-                            $url = $this->generateUrl($get('query_params') ?? []);
+                            $url = $this->generateUrl($get('query_params'));
+                            $escapedUrl = e($url);
+                            $clipboardUrl = e(Js::from($url)->toHtml());
 
                             return new HtmlString(<<<HTML
                                 <div class="p-2 bg-gray-100 dark:bg-gray-800 rounded overflow-x-auto cursor-pointer">
-                                    <code class="text-xs break-all" x-on:click="navigator.clipboard.writeText('$url'); new FilamentNotification().title('URL copied to clipboard').duration(1500).send()">$url</code>
+                                    <code class="text-xs break-all" x-on:click="navigator.clipboard.writeText({$clipboardUrl}); new FilamentNotification().title('URL copied to clipboard').duration(1500).send()">{$escapedUrl}</code>
                                 </div>
                             HTML
                             );
@@ -214,22 +210,39 @@ final class ViewInterview extends ViewRecord
                 ->label('Open Interview')
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('success')
-                ->url(fn (): string => $this->record->url())
+                ->url(fn (): string => $this->interview()->url())
                 ->openUrlInNewTab(),
             EditAction::make(),
             DeleteAction::make(),
         ];
     }
 
-    private function generateUrl(?array $params): string
+    private function interview(): Interview
+    {
+        $record = $this->getRecord();
+        assert($record instanceof Interview);
+
+        return $record;
+    }
+
+    private function generateUrl(mixed $params): string
     {
         $queryParams = [];
-        foreach ($params as $param) {
-            if (! empty($param['key'])) {
-                $queryParams[$param['key']] = $param['value'] ?? '';
+        foreach (is_array($params) ? $params : [] as $param) {
+            if (! is_array($param)) {
+                continue;
             }
+
+            $key = $param['key'] ?? null;
+            $hasKey = is_string($key) && $key !== '';
+            if (! $hasKey) {
+                continue;
+            }
+
+            $value = $param['value'] ?? '';
+            $queryParams[$key] = is_string($value) ? $value : '';
         }
 
-        return $this->record->url($queryParams);
+        return $this->interview()->url($queryParams);
     }
 }

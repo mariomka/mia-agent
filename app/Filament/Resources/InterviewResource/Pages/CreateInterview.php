@@ -15,6 +15,6 @@ final class CreateInterview extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        return InterviewResource::getUrl('index');
     }
 }

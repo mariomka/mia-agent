@@ -13,6 +13,8 @@ enum InterviewSessionStatus: string
 
     /**
      * Get all statuses as an array for select inputs.
+     *
+     * @return array<string, string>
      */
     public static function toArray(): array
     {

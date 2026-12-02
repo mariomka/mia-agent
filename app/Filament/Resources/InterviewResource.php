@@ -6,6 +6,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\InterviewSessionStatus;
 use App\Enums\InterviewStatus;
+use App\Filament\Filters\TextSearchFilter;
 use App\Filament\Resources\InterviewResource\Pages\CreateInterview;
 use App\Filament\Resources\InterviewResource\Pages\EditInterview;
 use App\Filament\Resources\InterviewResource\Pages\ListInterviews;
@@ -33,7 +34,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
@@ -224,7 +224,7 @@ final class InterviewResource extends Resource
                                             ),
                                     ])
                                     ->defaultItems(1)
-                                    ->itemLabel(fn (array $state): ?string => $state['question'] ?? null)
+                                    ->itemLabel(fn (array $state): ?string => is_string($state['question'] ?? null) ? $state['question'] : null)
                                     ->collapsible()
                                     ->cloneable()
                                     ->addActionLabel('Add a topic')
@@ -299,15 +299,15 @@ final class InterviewResource extends Resource
                                     ->schema([
                                         Placeholder::make('created_at')
                                             ->label('Created At')
-                                            ->content(fn (Interview $record): string => $record?->created_at?->diffForHumans() ?? 'N/A')
-                                            ->visible(fn ($record): bool => $record !== null),
+                                            ->content(fn (?Interview $record): string => $record?->created_at?->diffForHumans() ?? 'N/A')
+                                            ->visible(fn (?Interview $record): bool => $record instanceof Interview),
 
                                         Placeholder::make('updated_at')
                                             ->label('Last Updated')
-                                            ->content(fn (Interview $record): string => $record?->updated_at?->diffForHumans() ?? 'N/A')
-                                            ->visible(fn ($record): bool => $record !== null),
+                                            ->content(fn (?Interview $record): string => $record?->updated_at?->diffForHumans() ?? 'N/A')
+                                            ->visible(fn (?Interview $record): bool => $record instanceof Interview),
                                     ])
-                                    ->visible(fn ($record): bool => $record !== null),
+                                    ->visible(fn (?Interview $record): bool => $record instanceof Interview),
                             ])
                             ->columnSpan(1),
                     ]),
@@ -359,27 +359,9 @@ final class InterviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Filter::make('interview_type')
-                    ->form([
-                        TextInput::make('interview_type')
-                            ->label('Interview Type')
-                            ->placeholder('Search by type...'),
-                    ])
-                    ->query(fn ($query, array $data) => $query->when(
-                        $data['interview_type'],
-                        fn ($query) => $query->where('interview_type', 'like', "%{$data['interview_type']}%")
-                    )),
+                TextSearchFilter::make('interview_type', 'Interview Type'),
 
-                Filter::make('language')
-                    ->form([
-                        TextInput::make('language')
-                            ->label('Language')
-                            ->placeholder('Search by language...'),
-                    ])
-                    ->query(fn ($query, array $data) => $query->when(
-                        $data['language'],
-                        fn ($query) => $query->where('language', 'like', "%{$data['language']}%")
-                    )),
+                TextSearchFilter::make('language', 'Language'),
 
                 SelectFilter::make('status')
                     ->options([

@@ -61,15 +61,7 @@ final class ProcessStaleInterviewSessionsCommand extends Command
      */
     private function hasUserMessages(InterviewSession $session): bool
     {
-        $messages = $session->messages ?? [];
-
-        foreach ($messages as $message) {
-            if (isset($message['type']) && $message['type'] === 'user') {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($session->messages, fn (array $message): bool => $message['type'] === 'user');
     }
 
     /**

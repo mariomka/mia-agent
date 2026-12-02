@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Resources\InterviewResource\RelationManagers;
 
 use App\Enums\InterviewSessionStatus;
+use App\Filament\Filters\CreatedAtFilter;
 use App\Filament\Resources\InterviewSessionResource;
-use Filament\Forms\Components\DatePicker;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
@@ -59,20 +57,7 @@ final class SessionsRelationManager extends RelationManager
                     ->options(InterviewSessionStatus::toArray())
                     ->multiple(),
 
-                Filter::make('created_at')
-                    ->form([
-                        DatePicker::make('created_from'),
-                        DatePicker::make('created_until'),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when(
-                            $data['created_from'],
-                            fn (Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date),
-                        )
-                        ->when(
-                            $data['created_until'],
-                            fn (Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date),
-                        )),
+                CreatedAtFilter::make(),
             ])
             ->defaultSort('created_at', 'desc');
     }
