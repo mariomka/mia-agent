@@ -12,5 +12,16 @@
     "transcribing": "Transcribing audio",
     "microphone_unavailable": "Could not access the microphone.",
     "transcription_failed": "The audio could not be transcribed. Try again."
+  },
+  "authorize": {
+    "head_title": "Authorize access",
+    "title": "Connect {client} to Mia Agent",
+    "description": "{client} wants to access Mia Agent on your behalf.",
+    "scopes_heading": "It will be able to:",
+    "scope_mcp_use": "Create, edit and delete interviews, and read, search and delete their sessions",
+    "signed_in_as": "Signed in as {email}",
+    "redirect_notice": "After you choose, you will be sent back to",
+    "approve": "Authorize",
+    "deny": "Cancel"
   }
 }

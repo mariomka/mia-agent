@@ -11,9 +11,14 @@ setup:
   npm ci
   [ -f .env ] || cp .env.example .env
   php artisan key:generate --no-interaction
+  just passport-keys
   php artisan migrate --force
   npx husky
   npm run build
+
+# Generate the OAuth signing keys for the MCP server when they are missing
+passport-keys:
+  @[ -f storage/oauth-private.key ] || php artisan passport:keys --no-interaction
 
 # Run the dev processes (server, queue, logs, vite)
 dev:

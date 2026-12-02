@@ -12,5 +12,16 @@
     "transcribing": "Transcribiendo audio",
     "microphone_unavailable": "No se pudo acceder al micrófono.",
     "transcription_failed": "No se pudo transcribir el audio. Inténtalo de nuevo."
+  },
+  "authorize": {
+    "head_title": "Autorizar acceso",
+    "title": "Conectar {client} a Mia Agent",
+    "description": "{client} quiere acceder a Mia Agent en tu nombre.",
+    "scopes_heading": "Podrá:",
+    "scope_mcp_use": "Crear, editar y borrar entrevistas, y leer, buscar y borrar sus sesiones",
+    "signed_in_as": "Sesión iniciada como {email}",
+    "redirect_notice": "Al elegir volverás a",
+    "approve": "Autorizar",
+    "deny": "Cancelar"
   }
 }

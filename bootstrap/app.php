@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The admin panel's login is the only one, so the OAuth consent screen sends guests there.
+        $middleware->redirectGuestsTo(fn (): string => route('filament.admin.auth.login'));
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -23,6 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request): bool => $request->is('api', 'api/*') || $request->expectsJson(),
+            fn (Request $request): bool => $request->is('api', 'api/*', 'mcp') || $request->expectsJson(),
         );
     })->create();

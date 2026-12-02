@@ -36,3 +36,7 @@ runs:
     - name: Generate Application Key
       shell: bash
       run: php artisan key:generate
+
+    - name: Generate Passport Keys
+      shell: bash
+      run: php artisan passport:keys --no-interaction
