@@ -16,7 +16,7 @@ parameters:
 
     level: max
 
-    tmpDir: /tmp/phpstan
+    tmpDir: storage/framework/cache/phpstan
 
     ignoreErrors:
         # Historical data migration: it defends against legacy `topics` payloads that predate the typed model shape.

@@ -31,7 +31,7 @@ return RectorConfig::configure()
         maxNumberOfProcess: (int) (getenv('CHECK_PROCESSES') ?: 8),
     )
     ->withCache(
-        cacheDirectory: '/tmp/rector',
+        cacheDirectory: __DIR__.'/storage/framework/cache/rector',
         cacheClass: FileCacheStorage::class,
     )
     ->withPaths([
