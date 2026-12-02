@@ -190,6 +190,20 @@ describe('authorize', function (): void {
                 ->whereType('csrfToken', 'string'));
     });
 
+    it('shows the registered redirect origin when the client omits redirect_uri', function (): void {
+        $client = registerPublicClient('https://claude.ai/api/mcp/auth_callback');
+        $url = authorizeUrl($client, pkcePair()['challenge']);
+        $urlWithoutRedirectUri = preg_replace('/&redirect_uri=[^&]+/', '', $url);
+        expect($urlWithoutRedirectUri)->not->toContain('redirect_uri');
+
+        $this->actingAs(User::factory()->create())
+            ->get($urlWithoutRedirectUri)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('AuthorizeClient')
+                ->where('redirectOrigin', 'https://claude.ai'));
+    });
+
     it('refuses a PKCE challenge that is not S256', function (): void {
         $this->actingAs(User::factory()->create())
             ->get(authorizeUrl(registerPublicClient(), pkcePair()['challenge'], ['code_challenge_method' => 'plain']))

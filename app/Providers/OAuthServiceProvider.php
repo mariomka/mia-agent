@@ -54,11 +54,24 @@ final class OAuthServiceProvider extends ServiceProvider
         return Inertia::render('AuthorizeClient', [
             'client' => ['name' => $client->name],
             'user' => ['email' => $request->user()?->email],
-            'redirectOrigin' => $this->origin($request->string('redirect_uri')->toString()),
+            'redirectOrigin' => $this->origin($this->redirectUri($client, $request)),
             'scopes' => collect($scopes)->whereInstanceOf(Scope::class)->map(fn (Scope $scope): string => $scope->id)->values()->all(),
             'authToken' => $authToken,
             'csrfToken' => csrf_token(),
         ])->toResponse($request);
+    }
+
+    /**
+     * Without a redirect_uri the authorization server falls back to the client's only registered one, so the screen does too.
+     */
+    private function redirectUri(Client $client, Request $request): string
+    {
+        $requestedRedirectUri = $request->string('redirect_uri')->toString();
+        $hasRequestedRedirectUri = $requestedRedirectUri !== '';
+        $registeredRedirectUris = $client->getAttribute('redirect_uris');
+        $registeredRedirectUri = is_array($registeredRedirectUris) ? ($registeredRedirectUris[0] ?? null) : null;
+
+        return $hasRequestedRedirectUri ? $requestedRedirectUri : (is_string($registeredRedirectUri) ? $registeredRedirectUri : '');
     }
 
     private function origin(string $url): string
