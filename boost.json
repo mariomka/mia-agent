@@ -16,6 +16,8 @@
         "ai-sdk-development",
         "laravel-best-practices",
         "testing-best-practices",
+        "mcp-development",
+        "passport-development",
         "inertia-vue-development",
         "tailwindcss-development",
         "filament-development"

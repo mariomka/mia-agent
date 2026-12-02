@@ -16,6 +16,7 @@ Mia Agent runs user interviews through an AI interviewer. You define the intervi
 - **Summaries.** Completed and abandoned sessions get a summary and the answers grouped per topic.
 - **Cost tracking.** Each session records its token usage and the cost of its tokens and dictated audio, with prices per model in `config/agent.php`.
 - **Admin panel.** A Filament panel at `/admin` manages interviews and shows sessions, transcripts and results.
+- **MCP server.** Claude and other MCP clients can create and edit interviews, build their links, search sessions and get reports per interview, signing in with OAuth.
 
 ## Stack
 
@@ -70,6 +71,17 @@ just dev
 ```
 
 This command runs the web server, the queue worker, the log viewer and Vite. It does not run the scheduler. The scheduler runs `interview:process-stale`, which closes and summarizes abandoned sessions. To run the scheduler locally, use `just artisan schedule:work`. Run `just` to list all recipes.
+
+### MCP server
+
+The MCP server lives at `/mcp`. A client only needs that URL. It discovers the OAuth server, registers itself, and sends you through the admin login and a consent screen.
+
+- **Claude (web and desktop):** go to Settings, then Connectors, add a custom connector, and enter `https://<your-host>/mcp`. Claude must be able to reach the host over HTTPS.
+- **Claude Code:** run `claude mcp add --transport http mia https://<your-host>/mcp`, then `/mcp` inside Claude Code to sign in.
+
+The tools are `list-interviews`, `get-interview`, `create-interview`, `update-interview`, `delete-interview`, `get-interview-url`, `search-sessions`, `get-session`, `delete-sessions` and `get-interview-report`.
+
+Access tokens last one hour and refresh tokens 30 days. In production, set `PASSPORT_PRIVATE_KEY` and `PASSPORT_PUBLIC_KEY` (generate them with `php artisan passport:keys`) and run the scheduler, which purges expired tokens and abandoned client registrations daily.
 
 ### Quality checks
 
