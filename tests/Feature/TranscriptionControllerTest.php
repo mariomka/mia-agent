@@ -158,3 +158,12 @@ it('throttles more than 20 recordings a minute from one address', function (): v
 
     postJson('/chat/transcription', [])->assertTooManyRequests();
 });
+
+it('rejects ids that are not uuid strings', function (): void {
+    Transcription::fake()->preventStrayTranscriptions();
+    $session = InterviewSession::factory()->for(Interview::factory())->create();
+
+    post('/chat/transcription', ['sessionId' => [$session->id], 'interviewId' => [$session->interview_id], 'audio' => recording()], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['sessionId', 'interviewId']);
+});

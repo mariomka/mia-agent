@@ -356,3 +356,14 @@ it('returns 404 for completed interviews', function (): void {
 
     chat($session, 'Hello')->assertNotFound();
 });
+
+it('rejects ids that are not uuid strings', function (): void {
+    $session = sessionFor(Interview::factory()->create());
+
+    postJson('/chat', ['sessionId' => [$session->id], 'interviewId' => [$session->interview_id]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['sessionId', 'interviewId']);
+    postJson('/chat', ['sessionId' => 'not-a-uuid', 'interviewId' => 'not-a-uuid'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['sessionId', 'interviewId']);
+});

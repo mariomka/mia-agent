@@ -30,8 +30,8 @@ abstract class ActiveSessionRequest extends FormRequest
     final public function rules(): array
     {
         return [
-            'sessionId' => ['required', 'string'],
-            'interviewId' => ['required', 'exists:interviews,id'],
+            'sessionId' => ['required', 'uuid'],
+            'interviewId' => ['bail', 'required', 'uuid', 'exists:interviews,id'],
             ...$this->payloadRules(),
         ];
     }
