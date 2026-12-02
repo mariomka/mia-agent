@@ -206,9 +206,9 @@ it('validates the request', function (): void {
     postJson('/chat', [])->assertUnprocessable()->assertJsonStructure(['errors' => ['sessionId', 'interviewId']]);
 
     $session = sessionFor(Interview::factory()->create());
-    chat($session, str_repeat('a', 201))->assertUnprocessable()->assertJsonPath(
+    chat($session, str_repeat('a', 5001))->assertUnprocessable()->assertJsonPath(
         'errors.chatInput.0',
-        'The chat input field must not be greater than 200 characters.',
+        'The chat input field must not be greater than 5000 characters.',
     );
 });
 

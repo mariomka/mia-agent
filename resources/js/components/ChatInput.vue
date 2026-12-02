@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 
 const props = withDefaults(defineProps<{ isLoading?: boolean }>(), {
   isLoading: false,
@@ -12,8 +12,20 @@ const emit = defineEmits<{
 const messageText = ref('')
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const isFocused = ref(false)
-const MAX_CHARS = 200
-const MAX_ROWS = 5
+const MAX_CHARS = 5000
+const COUNTER_THRESHOLD = 500
+const MAX_HEIGHT_PX = 200
+
+const resizeTextarea = () => {
+  const textarea = textareaRef.value
+
+  if (!textarea) {
+    return
+  }
+
+  textarea.style.height = 'auto'
+  textarea.style.height = `${Math.min(textarea.scrollHeight, MAX_HEIGHT_PX)}px`
+}
 
 const sendMessage = () => {
   const textToSend = messageText.value.trim()
@@ -22,10 +34,8 @@ const sendMessage = () => {
     emit('sendMessage', textToSend)
     messageText.value = ''
 
-    if (textareaRef.value) {
-      textareaRef.value.rows = 1
-      textareaRef.value.focus()
-    }
+    nextTick(resizeTextarea)
+    textareaRef.value?.focus()
   }
 }
 
@@ -39,31 +49,9 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 }
 
-const handleInput = (event: Event) => {
-  const textarea = event.target as HTMLTextAreaElement
-
-  if (textarea.value.length > MAX_CHARS) {
-    textarea.value = textarea.value.substring(0, MAX_CHARS)
-    messageText.value = textarea.value
-  }
-
-  textarea.rows = 1
-  const lines = textarea.value.split('\n').length
-  textarea.rows = Math.min(lines, MAX_ROWS)
-}
-
 const remainingChars = computed(() => MAX_CHARS - messageText.value.length)
-const charCounterClass = computed(() => {
-  if (remainingChars.value <= 20) {
-    return 'text-red-500'
-  }
-
-  if (remainingChars.value <= 50) {
-    return 'text-amber-500'
-  }
-
-  return 'text-gray-400'
-})
+const isNearLimit = computed(() => remainingChars.value <= COUNTER_THRESHOLD)
+const charCounterClass = computed(() => (remainingChars.value <= 100 ? 'text-red-500' : 'text-amber-500'))
 
 onMounted(() => {
   if (textareaRef.value) {
@@ -106,16 +94,16 @@ const sendButtonClass = computed(() => {
           ref="textareaRef"
           v-model="messageText"
           @keydown="handleKeydown"
-          @input="handleInput"
+          @input="resizeTextarea"
           @focus="handleFocus"
           @blur="handleBlur"
           class="flex-1 resize-none rounded-lg border-none bg-transparent px-1 py-2 text-base transition duration-150 ease-in-out focus:outline-none"
           :placeholder="$t('chat.placeholder')"
           rows="1"
-          style="min-height: 40px; max-height: 120px"
+          style="min-height: 40px; max-height: 200px"
           :aria-label="$t('chat.message_input_label')"
           autofocus
-          maxlength="200"
+          :maxlength="MAX_CHARS"
         ></textarea>
 
         <button
@@ -141,9 +129,8 @@ const sendButtonClass = computed(() => {
         </button>
       </div>
 
-      <!-- Character counter and loading state -->
-      <div class="mt-1 flex items-center justify-between px-2">
-        <div :class="['text-xs transition-all', charCounterClass]">
+      <div v-if="isNearLimit" class="mt-1 flex items-center justify-between px-2">
+        <div data-testid="char-counter" :class="['text-xs transition-all', charCounterClass]">
           {{ remainingChars }} {{ $t('chat.characters_remaining') }}
         </div>
       </div>

@@ -23,7 +23,7 @@ final class ChatController
         $validator = Validator::make($request->all(), [
             'sessionId' => ['required', 'string'],
             'interviewId' => ['required', 'exists:interviews,id'],
-            'chatInput' => ['nullable', 'string', 'max:200'],
+            'chatInput' => ['nullable', 'string', 'max:5000'],
         ]);
 
         if ($validator->fails()) {

@@ -119,5 +119,16 @@ describe('ChatInput.vue', () => {
     focusSpy.mockRestore()
   })
 
-  // Add more tests for edge cases or specific behaviors if needed
+  it('shows the character counter only when few characters remain', async () => {
+    const wrapper = mountWithI18n(ChatInput)
+    const textarea = wrapper.find<HTMLTextAreaElement>('textarea')
+
+    expect(textarea.attributes('maxlength')).toBe('5000')
+
+    await textarea.setValue('a'.repeat(4000))
+    expect(wrapper.find('[data-testid="char-counter"]').exists()).toBe(false)
+
+    await textarea.setValue('a'.repeat(4600))
+    expect(wrapper.find('[data-testid="char-counter"]').text()).toContain('400')
+  })
 })
