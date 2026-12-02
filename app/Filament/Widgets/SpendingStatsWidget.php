@@ -19,13 +19,13 @@ final class SpendingStatsWidget extends BaseWidget
     {
         $totalSpend = InterviewSession::query()->sum('cost');
 
-        $last30Days = InterviewSession::query()->where('created_at', '>=', Date::now()->subDays())
+        $last30Days = InterviewSession::query()->where('created_at', '>=', Date::now()->subDays(30))
             ->sum('cost');
 
         return [
-            Stat::make('Total Spend', '$'.number_format($totalSpend, 2)),
+            Stat::make('Total Spend', '$'.number_format((float) $totalSpend, 2)),
 
-            Stat::make('Last 30 Days Spend', '$'.number_format($last30Days, 2)),
+            Stat::make('Last 30 Days Spend', '$'.number_format((float) $last30Days, 2)),
         ];
     }
 }
