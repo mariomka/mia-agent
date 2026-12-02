@@ -61,6 +61,7 @@ final class InterviewResource extends Resource
                     'default' => 1,
                     'md' => 3,
                 ])
+                    ->columnSpanFull()
                     ->schema([
                         // Left Column (wider)
                         Group::make()
@@ -279,11 +280,7 @@ final class InterviewResource extends Resource
                                     ->schema([
                                         ToggleButtons::make('status')
                                             ->inline()
-                                            ->options([
-                                                InterviewStatus::Draft->value => 'Draft',
-                                                InterviewStatus::Published->value => 'Published',
-                                                InterviewStatus::Completed->value => 'Completed',
-                                            ])
+                                            ->options(InterviewStatus::class)
                                             ->default(InterviewStatus::Draft->value)
                                             ->required()
                                             ->hintAction(
@@ -320,11 +317,6 @@ final class InterviewResource extends Resource
             ->columns([
                 TextColumn::make('status')
                     ->badge()
-                    ->colors([
-                        'gray' => fn (InterviewStatus $state): bool => $state === InterviewStatus::Draft,
-                        'success' => fn (InterviewStatus $state): bool => $state === InterviewStatus::Published,
-                        'info' => fn (InterviewStatus $state): bool => $state === InterviewStatus::Completed,
-                    ])
                     ->sortable(),
 
                 TextColumn::make('name')
@@ -364,11 +356,7 @@ final class InterviewResource extends Resource
                 TextSearchFilter::make('language', 'Language'),
 
                 SelectFilter::make('status')
-                    ->options([
-                        InterviewStatus::Draft->value => 'Draft',
-                        InterviewStatus::Published->value => 'Published',
-                        InterviewStatus::Completed->value => 'Completed',
-                    ]),
+                    ->options(InterviewStatus::class),
             ])
             ->recordActions([
                 Action::make('open_interview')

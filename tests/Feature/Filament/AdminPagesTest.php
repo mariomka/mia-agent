@@ -36,11 +36,23 @@ it('renders a completed interview session with its result', function (): void {
     $interview = Interview::factory()->create();
     $session = InterviewSession::factory()->for($interview)->create([
         'status' => 'completed',
+        'cost' => '0.004313',
         'messages' => [
             ['type' => 'user', 'content' => 'Hello'],
             ['type' => 'assistant', 'content' => 'Hi there'],
         ],
     ]);
 
-    $this->get(route('filament.admin.resources.interview-sessions.view', $session))->assertOk();
+    $this->get(route('filament.admin.resources.interview-sessions.view', $session))
+        ->assertOk()
+        ->assertSeeText($session->id)
+        ->assertSeeText('$0.0043');
+});
+
+it('labels interview statuses for humans', function (): void {
+    Interview::factory()->create(['status' => 'published']);
+
+    $this->get(route('filament.admin.resources.interviews.index'))
+        ->assertOk()
+        ->assertSeeText('Published');
 });

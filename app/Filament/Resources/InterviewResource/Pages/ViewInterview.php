@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\InterviewResource\Pages;
 
-use App\Enums\InterviewStatus;
 use App\Filament\Resources\InterviewResource;
 use App\Models\Interview;
 use Filament\Actions\Action;
@@ -36,6 +35,7 @@ final class ViewInterview extends ViewRecord
         return $schema
             ->components([
                 Grid::make(3)
+                    ->columnSpanFull()
                     ->schema([
                         // Left column (wider - 75%)
                         Group::make()
@@ -67,7 +67,7 @@ final class ViewInterview extends ViewRecord
                                 Section::make('Topics')
                                     ->schema([
                                         TextEntry::make('topics_formatted')
-                                            ->label('')
+                                            ->hiddenLabel()
                                             ->state(function (Interview $record): string {
                                                 $topics = $record->topics ?? [];
                                                 if ($topics === []) {
@@ -108,12 +108,7 @@ final class ViewInterview extends ViewRecord
                                     ->schema([
                                         TextEntry::make('status')
                                             ->label('Status')
-                                            ->badge()
-                                            ->color(fn (InterviewStatus $state): string => match ($state) {
-                                                InterviewStatus::Draft => 'gray',
-                                                InterviewStatus::Published => 'success',
-                                                InterviewStatus::Completed => 'info',
-                                            }),
+                                            ->badge(),
                                     ]),
 
                                 Section::make('Statistics')
@@ -125,7 +120,7 @@ final class ViewInterview extends ViewRecord
                                         TextEntry::make('total_cost')
                                             ->label('Total Cost')
                                             ->state(fn (Interview $record): mixed => $record->sessions->sum('cost'))
-                                            ->money('USD'),
+                                            ->money('USD', decimalPlaces: 4),
                                     ]),
 
                                 Section::make('Timestamps')

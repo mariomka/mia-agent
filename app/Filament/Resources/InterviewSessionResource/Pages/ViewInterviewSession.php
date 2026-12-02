@@ -26,6 +26,7 @@ final class ViewInterviewSession extends ViewRecord
         return $schema
             ->components([
                 Grid::make(3)
+                    ->columnSpanFull()
                     ->schema([
                         // Left column (wider - 75%)
                         Group::make()
@@ -33,7 +34,7 @@ final class ViewInterviewSession extends ViewRecord
                                 Section::make('Summary')
                                     ->schema([
                                         TextEntry::make('summary')
-                                            ->label('')
+                                            ->hiddenLabel()
                                             ->default('*No summary available*')
                                             ->markdown()
                                             ->columnSpanFull(),
@@ -42,7 +43,7 @@ final class ViewInterviewSession extends ViewRecord
                                 Section::make('Topics')
                                     ->schema([
                                         TextEntry::make('topics_markdown')
-                                            ->label('')
+                                            ->hiddenLabel()
                                             ->state(function (InterviewSession $record): string {
                                                 $topics = $record->topics ?? [];
                                                 if ($topics === []) {
@@ -76,7 +77,7 @@ final class ViewInterviewSession extends ViewRecord
                                 Section::make('Conversation')
                                     ->schema([
                                         TextEntry::make('messages_markdown')
-                                            ->label('')
+                                            ->hiddenLabel()
                                             ->state(function (InterviewSession $record): string {
                                                 if ($record->messages === []) {
                                                     return '*No messages available*';
@@ -107,7 +108,7 @@ final class ViewInterviewSession extends ViewRecord
                                         TextEntry::make('interview.name')
                                             ->label('Interview')
                                             ->url(fn (InterviewSession $record): string => route('filament.admin.resources.interviews.view', $record->interview->id)),
-                                        TextEntry::make('session_id')
+                                        TextEntry::make('id')
                                             ->label('Session ID'),
 
                                         TextEntry::make('status')
@@ -135,13 +136,13 @@ final class ViewInterviewSession extends ViewRecord
                                             ->label('Output Tokens'),
                                         TextEntry::make('cost')
                                             ->label('Total Cost')
-                                            ->money('USD'),
+                                            ->money('USD', decimalPlaces: 4),
                                     ]),
 
                                 Section::make('Query Parameters')
                                     ->schema([
                                         TextEntry::make('metadata_formatted')
-                                            ->label('')
+                                            ->hiddenLabel()
                                             ->state(function (InterviewSession $record): string {
                                                 $queryParameters = $record->metadata['query_parameters'] ?? [];
                                                 $hasQueryParameters = is_array($queryParameters) && $queryParameters !== [];
