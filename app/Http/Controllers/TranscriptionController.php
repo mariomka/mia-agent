@@ -24,6 +24,8 @@ final class TranscriptionController
             return response()->json(['error' => 'The audio could not be transcribed.'], 502);
         }
 
+        $request->interviewSession()->addTranscriptionUsage($transcription->usage);
+
         return response()->json(['text' => mb_trim($transcription->text)]);
     }
 }

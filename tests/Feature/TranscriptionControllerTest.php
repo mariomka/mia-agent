@@ -9,8 +9,14 @@ use App\Models\Interview;
 use App\Models\InterviewSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Prompts\TranscriptionPrompt;
+use Laravel\Ai\Responses\Data\Meta;
+use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Ai\Responses\Data\TranscriptionUsage;
+use Laravel\Ai\Responses\TranscriptionResponse;
 use Laravel\Ai\Transcription;
 use RuntimeException;
 
@@ -41,6 +47,52 @@ it('transcribes the recording with the configured model', function (): void {
 
     Transcription::assertGenerated(fn (TranscriptionPrompt $prompt): bool => $prompt->model === 'gpt-transcribe'
         && $prompt->audio->name() === 'recording.webm');
+});
+
+function transcriptionLasting(float $seconds): TranscriptionResponse
+{
+    return new TranscriptionResponse('Hello', new Collection, new TranscriptionUsage(audioSeconds: $seconds), new Meta);
+}
+
+it('adds the audio cost to the session', function (): void {
+    config(['agent.transcription.model' => 'gpt-transcribe', 'agent.transcription_pricing' => ['gpt-transcribe' => 0.006]]);
+    Transcription::fake([transcriptionLasting(30)]);
+    $session = InterviewSession::factory()->for(Interview::factory())->create(['cost' => 1]);
+
+    transcribe($session, recording())->assertOk();
+
+    expect((float) $session->refresh()->cost)->toBe(1.003);
+});
+
+it('keeps the audio cost when a concurrent chat turn adds its usage afterwards', function (): void {
+    config([
+        'agent.model' => 'chat-model',
+        'agent.pricing' => ['chat-model' => ['input' => 1.0, 'output' => 1.0]],
+        'agent.transcription.model' => 'gpt-transcribe',
+        'agent.transcription_pricing' => ['gpt-transcribe' => 0.006],
+    ]);
+    Transcription::fake([transcriptionLasting(60)]);
+    $session = InterviewSession::factory()->for(Interview::factory())->create(['cost' => 0]);
+    $sessionLoadedByChatTurn = InterviewSession::query()->findOrFail($session->id);
+
+    transcribe($session, recording())->assertOk();
+    $sessionLoadedByChatTurn->addUsage(new TextUsage(1_000, 1_000));
+    $sessionLoadedByChatTurn->appendMessage('user', 'Hi');
+    $sessionLoadedByChatTurn->save();
+
+    expect((float) $session->refresh()->cost)->toBe(0.008);
+});
+
+it('records no audio cost and warns when the model has no pricing', function (): void {
+    config(['agent.transcription.model' => 'unpriced-transcriber']);
+    Log::spy();
+    Transcription::fake([transcriptionLasting(30)]);
+    $session = InterviewSession::factory()->for(Interview::factory())->create(['cost' => 0]);
+
+    transcribe($session, recording())->assertOk();
+
+    expect((float) $session->refresh()->cost)->toBe(0.0);
+    Log::shouldHaveReceived('warning')->with('No audio pricing or duration for transcription model [unpriced-transcriber], recording zero cost.');
 });
 
 it('does not store the transcription in the session', function (): void {

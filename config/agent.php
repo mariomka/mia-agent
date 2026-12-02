@@ -22,4 +22,11 @@ return [
         'claude-haiku-5-5' => ['input' => 0.10, 'output' => 0.50],
         'gpt-4o' => ['input' => 2.50, 'output' => 10.00],
     ],
+
+    /*
+     * USD per minute of audio, keyed by transcription model.
+     */
+    'transcription_pricing' => [
+        'gpt-transcribe' => 0.0045,
+    ],
 ];

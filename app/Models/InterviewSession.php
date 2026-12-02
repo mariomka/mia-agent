@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Laravel\Ai\Responses\Data\TranscriptionUsage;
 use Laravel\Ai\Responses\Data\Usage;
 use Override;
 
@@ -76,6 +77,9 @@ final class InterviewSession extends Model
         $this->messages = [...$this->messages, ['type' => $type, 'content' => $content]];
     }
 
+    /**
+     * Increments in SQL so a concurrent transcription and chat turn never overwrite each other's totals.
+     */
     public function addUsage(Usage $usage): void
     {
         $model = config()->string('agent.model');
@@ -91,9 +95,26 @@ final class InterviewSession extends Model
         $inputCost = $hasPricing ? $usage->inputTokens / 1_000_000 * (float) $inputPrice : 0.0;
         $outputCost = $hasPricing ? $usage->outputTokens / 1_000_000 * (float) $outputPrice : 0.0;
 
-        $this->input_tokens += $usage->inputTokens;
-        $this->output_tokens += $usage->outputTokens;
-        $this->cost = number_format((float) $this->cost + $inputCost + $outputCost, 6, '.', '');
+        $this->incrementEach([
+            'input_tokens' => $usage->inputTokens,
+            'output_tokens' => $usage->outputTokens,
+            'cost' => round($inputCost + $outputCost, 6),
+        ]);
+    }
+
+    public function addTranscriptionUsage(TranscriptionUsage $usage): void
+    {
+        $model = config()->string('agent.transcription.model');
+        $pricePerMinute = config()->array('agent.transcription_pricing')[$model] ?? null;
+        $hasPricing = is_numeric($pricePerMinute) && $usage->audioSeconds !== null;
+
+        if (! $hasPricing) {
+            Log::warning("No audio pricing or duration for transcription model [{$model}], recording zero cost.");
+
+            return;
+        }
+
+        $this->increment('cost', round($usage->audioSeconds / 60 * (float) $pricePerMinute, 6));
     }
 
     /**

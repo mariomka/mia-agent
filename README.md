@@ -14,7 +14,7 @@ Mia Agent runs user interviews through an AI interviewer. You define the intervi
 - **Multi-language.** Set the language the agent uses for each interview.
 - **Voice dictation.** Participants can dictate answers with the microphone. OpenAI transcribes the audio, and the text goes into the input so the participant can review it before sending.
 - **Summaries.** Completed and abandoned sessions get a summary and the answers grouped per topic.
-- **Cost tracking.** Each session records its token usage and cost, with prices per model in `config/agent.php`.
+- **Cost tracking.** Each session records its token usage and the cost of its tokens and dictated audio, with prices per model in `config/agent.php`.
 - **Admin panel.** A Filament panel at `/admin` manages interviews and shows sessions, transcripts and results.
 
 ## Stack
