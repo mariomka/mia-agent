@@ -121,14 +121,16 @@ final class InterviewResource extends Resource
                                             ),
 
                                         Textarea::make('target_additional_context')
-                                            ->label('Additional Context')
-                                            ->maxLength(1000)
-                                            ->rows(6)
+                                            ->label('Context')
+                                            ->helperText('Everything the agent should know about the target: products, features and their names, audience, internal terms. It is background for the agent, not something it recites.')
+                                            ->maxLength(15000)
+                                            ->rows(8)
+                                            ->autosize()
                                             ->hintAction(
                                                 Action::make('target_additional_context_info')
                                                     ->iconButton()
                                                     ->icon('heroicon-o-information-circle')
-                                                    ->tooltip('Provide more detailed information about the target that will help the AI agent with deeper understanding during the interview.')
+                                                    ->tooltip('Sent to the agent on every turn and to the summarizer, so it understands what participants mention.')
                                                     ->color('gray')
                                             ),
                                     ]),

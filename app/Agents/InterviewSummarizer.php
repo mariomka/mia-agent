@@ -26,6 +26,7 @@ final class InterviewSummarizer implements Agent, HasStructuredOutput
             'interviewType' => $this->interview->interview_type,
             'targetName' => $this->interview->target_name,
             'targetDescription' => $this->interview->target_description,
+            'targetAdditionalContext' => $this->interview->target_additional_context,
             'topics' => $this->interview->enabledTopics(),
         ])->render();
     }

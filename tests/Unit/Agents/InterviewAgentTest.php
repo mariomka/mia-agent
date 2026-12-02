@@ -123,3 +123,18 @@ it('stops the run when a custom goodbye message will be sent', function (): void
 it('asks for a closing message without tools when the agent ended silently', function (): void {
     expect(runMiddleware(Interview::factory()->make(), stepAfter(previousStep('', true))))->toBe('continued without tools');
 });
+
+it('gives the agent the interview context without HTML escaping', function (): void {
+    $interview = Interview::factory()->make([
+        'target_name' => 'iDoctus & Co',
+        'target_additional_context' => "Kleia is iDoctus' AI assistant for doctors.",
+    ]);
+
+    $instructions = new InterviewAgent($interview, [], false)->instructions();
+
+    expect($instructions)
+        ->toContain("Kleia is iDoctus' AI assistant for doctors.")
+        ->toContain('iDoctus & Co')
+        ->not->toContain('&amp;')
+        ->not->toContain('&#039;');
+});
