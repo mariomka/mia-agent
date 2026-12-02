@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Responses\Data\Usage;
 use Override;
 
@@ -77,8 +78,18 @@ final class InterviewSession extends Model
 
     public function addUsage(Usage $usage): void
     {
-        $inputCost = $usage->inputTokens / 1_000_000 * config()->float('agent.pricing.input');
-        $outputCost = $usage->outputTokens / 1_000_000 * config()->float('agent.pricing.output');
+        $model = config()->string('agent.model');
+        $modelPricing = config()->array('agent.pricing')[$model] ?? null;
+        $inputPrice = is_array($modelPricing) ? $modelPricing['input'] ?? null : null;
+        $outputPrice = is_array($modelPricing) ? $modelPricing['output'] ?? null : null;
+        $hasPricing = is_numeric($inputPrice) && is_numeric($outputPrice);
+
+        if (! $hasPricing) {
+            Log::warning("No token pricing configured for model [{$model}], recording zero cost.");
+        }
+
+        $inputCost = $hasPricing ? $usage->inputTokens / 1_000_000 * (float) $inputPrice : 0.0;
+        $outputCost = $hasPricing ? $usage->outputTokens / 1_000_000 * (float) $outputPrice : 0.0;
 
         $this->input_tokens += $usage->inputTokens;
         $this->output_tokens += $usage->outputTokens;

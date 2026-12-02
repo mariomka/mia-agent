@@ -13,6 +13,7 @@ use App\Models\Interview;
 use App\Models\InterviewSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\Meta;
@@ -113,7 +114,7 @@ it('sends the custom welcome message before the first agent reply', function ():
 });
 
 it('records token usage and cost', function (): void {
-    config(['agent.pricing.input' => 2.5, 'agent.pricing.output' => 10.0]);
+    config(['agent.model' => 'test-model-1.5', 'agent.pricing' => ['test-model-1.5' => ['input' => 2.5, 'output' => 10.0]]]);
     InterviewAgent::fake([new TextResponse('Reply', new TextUsage(1_000, 500), new Meta)]);
     $session = sessionFor(Interview::factory()->create(), ['input_tokens' => 100, 'output_tokens' => 50, 'cost' => 1]);
 
@@ -123,6 +124,20 @@ it('records token usage and cost', function (): void {
     expect($session->input_tokens)->toBe(1_100)
         ->and($session->output_tokens)->toBe(550)
         ->and((float) $session->cost)->toBe(1.0075);
+});
+
+it('records tokens at zero cost and warns when the model has no pricing', function (): void {
+    config(['agent.model' => 'unpriced-model']);
+    Log::spy();
+    InterviewAgent::fake([new TextResponse('Reply', new TextUsage(1_000, 500), new Meta)]);
+    $session = sessionFor(Interview::factory()->create());
+
+    streamedEvents(chat($session, 'Hello'));
+
+    $session->refresh();
+    expect($session->input_tokens)->toBe(1_000)
+        ->and((float) $session->cost)->toBe(0.0);
+    Log::shouldHaveReceived('warning')->with('No token pricing configured for model [unpriced-model], recording zero cost.');
 });
 
 it('finishes the interview and lets the agent say goodbye after the end tool', function (): void {

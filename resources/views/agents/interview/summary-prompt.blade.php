@@ -13,6 +13,7 @@ The transcript is the user message. The interview may have ended early, so work 
   * `key`: the topic key, exactly as listed.
   * `messages`: every relevant piece of information the participant gave about that topic.
 - Never invent information that is not in the transcript.
+- Refer to the participant as "the participant" (translated), never assuming their gender.
 
 ## Topics List
 
