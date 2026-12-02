@@ -28,3 +28,4 @@ Homestead.yaml
 Thumbs.db
 /resources/js/ziggy.js
 /.claude/settings.local.json
+/.claude/worktrees/
