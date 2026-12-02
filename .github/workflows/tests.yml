@@ -8,66 +8,105 @@ on:
     branches:
       - main
 
+env:
+  CHECK_PROCESSES: 4
+
 jobs:
-  backend:
+  php-tests:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: 8.6
-          tools: composer:v2
-          coverage: xdebug
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install Node Dependencies
-        run: npm ci
-
-      - name: Install Dependencies
-        run: composer install --no-interaction --prefer-dist --optimize-autoloader
-
-      - name: Copy Environment File
-        run: cp .env.example .env
-
-      - name: Generate Application Key
-        run: php artisan key:generate
-
-      - name: Publish Ziggy Configuration
-        run: php artisan ziggy:generate
-
-      - name: Check Code Style
-        run: ./vendor/bin/pint --test
-
-      - name: Build Assets
-        run: npm run build
+      - uses: ./.github/actions/setup-php-app
 
       - name: Tests
-        run: ./vendor/bin/pest
+        run: vendor/bin/pest --parallel --processes=$CHECK_PROCESSES --ci
 
-  frontend:
+  type-coverage:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-php-app
+
+      - name: Type Coverage
+        env:
+          __PEST_PLUGIN_ENV: ci
+        run: php -d variables_order=EGPCS vendor/bin/pest --type-coverage --min=100
+
+  php-checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '24'
-          cache: 'npm'
+          fetch-depth: 0
 
-      - name: Install Node Dependencies
-        run: npm ci
+      - uses: ./.github/actions/setup-php-app
 
-      - name: Run Vitest Tests
-        run: LARAVEL_BYPASS_ENV_CHECK=1 npm run test
+      # Pint's Blade rule formats through prettier-plugin-blade
+      - uses: ./.github/actions/setup-node-modules
+
+      - name: Check Immutable Migrations
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: scripts/check-migrations-immutable.sh "$BASE"
+
+      - name: Cache Rector and PHPStan
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /tmp/rector
+            /tmp/phpstan
+          key: ${{ runner.os }}-static-analysis-${{ hashFiles('composer.lock') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-static-analysis-${{ hashFiles('composer.lock') }}-
+
+      - name: Pint
+        if: ${{ !cancelled() }}
+        run: vendor/bin/pint --parallel --max-processes=$CHECK_PROCESSES --test
+
+      - name: Rector
+        if: ${{ !cancelled() }}
+        run: vendor/bin/rector --dry-run
+
+      - name: PHPStan
+        if: ${{ !cancelled() }}
+        run: vendor/bin/phpstan --memory-limit=2G
+
+  frontend-lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-node-modules
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint:check
+
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: npm run types:check
+
+  frontend-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-node-modules
+
+      - name: Tests
+        run: npm run test -- --maxWorkers=$CHECK_PROCESSES
+
+      - name: Build
+        run: npm run build

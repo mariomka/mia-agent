@@ -62,7 +62,9 @@ export default defineConfigWithVueTs(
     },
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
-  { ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'resources/js/ziggy.js', 'resources/js/ziggy.d.ts'] },
+  {
+    ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'resources/js/ziggy.js', 'resources/js/ziggy.d.ts'],
+  },
   prettier,
   {
     plugins: { '@stylistic': stylistic },

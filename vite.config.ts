@@ -23,7 +23,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, 'resources/js'),
-      'ziggy-js': resolve(import.meta.dirname, 'vendor/tightenco/ziggy'),
     },
   },
   server: {

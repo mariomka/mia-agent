@@ -11,8 +11,8 @@ trim_trailing_whitespace = true
 [*.md]
 trim_trailing_whitespace = false
 
-[*.{yml,yaml,js,vue,css,json}]
+[{*.{yml,yaml,js,jsx,cjs,mjs,css,json,ts,tsx,vue},.prettierrc,justfile}]
 indent_size = 2
 
-[{composer.json,package.json}]
+[{composer.json,package.json,pint.json,tsconfig.json}]
 indent_size = 4
