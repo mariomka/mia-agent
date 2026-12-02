@@ -7,6 +7,7 @@ use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodingStyle\Rector\Use_\SeparateMultiUseImportsRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use RectorLaravel\Set\LaravelSetList;
 
 return RectorConfig::configure()
@@ -45,6 +46,8 @@ return RectorConfig::configure()
     ->withSkip([
         SeparateMultiUseImportsRector::class,
         RemoveEmptyClassMethodRector::class => [__DIR__.'/database/migrations'],
+        // Shipped migrations are immutable, see scripts/check-migrations-immutable.sh.
+        RemoveAlwaysTrueIfConditionRector::class => [__DIR__.'/database/migrations/2025_05_16_094811_enable_all_existing_topics.php'],
     ])
     ->withPreparedSets(
         deadCode: true,
@@ -52,7 +55,6 @@ return RectorConfig::configure()
         codingStyle: true,
         typeDeclarations: true,
         privatization: true,
-        earlyReturn: true,
     )
     ->withPhpSets()
     ->withAttributesSets();
